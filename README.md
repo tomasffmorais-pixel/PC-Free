@@ -88,7 +88,7 @@ The default account supplied by the container image is `Docker` / `admin`. Chang
 - A personal GitHub account with available Codespaces quota.
 - A Codespaces machine with at least 2 CPU cores and enough memory for the configured 4 GB Windows VM plus the Linux host.
 - A Codespaces host that exposes KVM and TUN devices to the container.
-- Enough available storage for the Windows image and virtual disk (the container's default disk size is 64 GB).
+- Enough available storage for the Windows image and virtual disk (the configured virtual disk size is 32 GB).
 
 GitHub Free personal accounts include 120 core-hours and 15 GB-month of Codespaces storage per billing cycle. Usage is measured in core-hours and storage; this is a quota, not unlimited hosting. If the quota is exhausted and no payment method is set up, Codespaces access is blocked until the next billing cycle. See [GitHub Codespaces billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces).
 
