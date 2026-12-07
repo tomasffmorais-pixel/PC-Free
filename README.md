@@ -1,6 +1,6 @@
 # PC-Free - Windows 10 in GitHub Codespaces | Run Windows 10 Free in Browser
 
-Run a complete Windows 10 environment in your browser using Docker and GitHub Codespaces. Free, fast, and no installation required.
+Run a Windows 10 environment in your browser using Docker and GitHub Codespaces. No local installation is required; Codespaces quotas and host virtualization support apply.
 
 [![GitHub stars](https://img.shields.io/github/stars/jephersonRD/pc-free?style=social)](https://github.com/jephersonRD/pc-free/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/jephersonRD/pc-free?style=social)](https://github.com/jephersonRD/pc-free/network/members)
@@ -20,7 +20,8 @@ PC-Free is an open-source project that lets you run Windows 10 directly in your 
 
 ### Key Benefits
 
-- ✅ **100% Free** - No hidden costs or subscriptions
+- ✅ **No local installation** - Runs through your browser
+- ⚠️ **Quota-based** - Uses the monthly GitHub Codespaces allowance
 - ✅ **Browser-Based** - Access Windows from any device
 - ✅ **5-Minute Setup** - Deploy Windows 10 in minutes
 - ✅ **No PC Required** - Run Windows without owning a Windows PC
@@ -54,7 +55,7 @@ Compare PC-Free with other Windows cloud solutions:
 
 | Feature | PC-Free | Azure Virtual Desktop | AWS WorkSpaces | Local VM |
 |---------|---------|----------------------|----------------|----------|
-| **Monthly Cost** | ✅ $0 (Free) | ❌ $31-100+ | ❌ $25-75+ | ✅ $0 (Free) |
+| **Monthly Cost** | ⚠️ Uses included Codespaces quota | ❌ $31-100+ | ❌ $25-75+ | ✅ $0 (Free) |
 | **Setup Time** | ⚡ 5 minutes | ⏱️ 30+ minutes | ⏱️ 30+ minutes | ⏱️ 15-30 minutes |
 | **Hardware Required** | ✅ None | ✅ None | ✅ None | ❌ Powerful PC needed |
 | **Browser Access** | ✅ Yes | ✅ Yes | ✅ Yes | ⚠️ Limited |
@@ -63,201 +64,46 @@ Compare PC-Free with other Windows cloud solutions:
 
 ---
 
-## Quick Start: Run Windows 10 in 5 Minutes
+## Quick Start: GitHub Codespaces
 
-### Method 1: One-Click GitHub Codespaces (Recommended)
+This repository is configured to start Windows 10 in GitHub Codespaces using `.devcontainer.json` and `compose.yml`.
 
-The fastest way to get Windows 10 running in your browser:
+1. Open this repository in GitHub Codespaces and create a codespace on the `main` branch.
+2. Codespaces reads the dev-container configuration and starts the Windows container.
+3. Wait for the Windows image download and first boot to finish.
+4. Open forwarded port `8006` to use the Windows desktop in your browser.
 
-1. **Fork this repository** - Click "Fork" button at top right
-2. **Open Codespace** - Click "Code" → "Codespaces" → "Create codespace on main"
-3. **Wait for setup** - Environment loads automatically (~2 minutes)
-4. **Follow the Guía Rápida below**
+For an existing codespace created before these configuration files were added, pull the latest changes and choose **Codespaces: Rebuild Container** from the Command Palette.
 
-### Method 2: Manual Docker Setup
+The container is configured for Windows 10 in Portuguese (Portugal), with 4 GB RAM and 2 CPU cores. The Windows virtual disk is stored in the ignored `windows/` folder and is not committed to this repository.
 
-For local Docker installation, see the complete guide below.
+**Important:** this requires the Codespaces host to expose `/dev/kvm` and `/dev/net/tun`. If those devices are unavailable, the Windows container will not start. The first boot downloads several gigabytes and may take a while. Keep port `8006` private.
 
----
-
-## Guía Rápida
-
-### 1️⃣ Verifica el almacenamiento disponible
-
-```bash
-df -h
-```
-
-Escoge la partición con más espacio libre.
-
-### 2️⃣ Crea la carpeta de datos para Docker
-
-```bash
-sudo mkdir -p /tmp/docker-data
-```
-
-### 3️⃣ Configura Docker
-
-Edita el archivo:
-
-```bash
-sudo nano /etc/docker/daemon.json
-```
-
-Agrega:
-
-```json
-{
-  "data-root": "/tmp/docker-data"
-}
-```
-
-### 4️⃣ Reinicia tu Codespace
-
-Para aplicar los cambios de configuración.
-
-### 5️⃣ Verifica Docker
-
-```bash
-docker info
-```
-
-Asegúrate de que `Docker Root Dir` sea `/tmp/docker-data`.
-
----
-
-## 🧱 Archivo `windows10.yml`
-
-```yaml
-# Antes de ejecutar docker-compose up, ejecuta:
-# bash check_github_follow.sh || exit 1
-# Si no sigues a https://github.com/jephersonRD, el entorno no se iniciará.
-services:
-  windows:
-    image: dockurr/windows
-    container_name: windows
-    environment:
-      VERSION: "10"
-      USERNAME: ${WINDOWS_USERNAME}
-      PASSWORD: ${WINDOWS_PASSWORD}
-      RAM_SIZE: "10G"
-      CPU_CORES: "4"
-    cap_add:
-      - NET_ADMIN
-    ports:
-      - "8006:8006"
-      - "3389:3389/tcp"
-    volumes:
-      - /tmp/docker-data:/mnt/disco1
-      - windows-data:/mnt/windows-data
-    devices:
-      - "/dev/kvm:/dev/kvm"
-      - "/dev/net/tun:/dev/net/tun"
-    stop_grace_period: 2m
-    restart: always
-
-volumes:
-  windows-data:
-```
-
----
-
-## 🗝️ Archivo `.env`
-
-```ini
-WINDOWS_USERNAME=YourUsername
-WINDOWS_PASSWORD=YourPassword
-GITHUB_USER=YourGitHubUsername
-```
-
-### 🛑 Agrega este archivo a tu `.gitignore`:
-
-```bash
-echo ".env" >> .gitignore
-```
-
----
-
-## ▶️ Inicia el contenedor
-
-### Iniciar por primera vez
-
-```bash
-docker-compose -f windows10.yml up
-```
-
-### 🔌 Apagar la PC
-
-```bash
-docker stop windows
-```
+The default account supplied by the container image is `Docker` / `admin`. Change it after setup if you continue using this environment. A valid Windows license may be required for activation and ongoing use.
 
 ---
 
 ## System Requirements
 
-### For GitHub Codespaces (Recommended)
+- A personal GitHub account with available Codespaces quota.
+- A Codespaces machine with at least 2 CPU cores and enough memory for the configured 4 GB Windows VM plus the Linux host.
+- A Codespaces host that exposes KVM and TUN devices to the container.
+- Enough available storage for the Windows image and virtual disk (the container's default disk size is 64 GB).
 
-- GitHub account (free tier supported)
-- Modern web browser (Chrome 90+, Firefox 88+, Edge 90+, Safari 14+)
-- 10GB+ available Codespace storage
-- Stable internet connection (2 Mbps+ recommended)
-
-### For Local Docker Installation
-
-- Docker Engine 20.10 or higher
-- 20GB+ free disk space
-- 8GB+ RAM (16GB recommended)
-- KVM support (Linux hosts) or Hyper-V (Windows hosts)
-- Operating System: Linux, macOS, or Windows 10/11 Pro
+GitHub Free personal accounts include 120 core-hours and 15 GB-month of Codespaces storage per billing cycle. Usage is measured in core-hours and storage; this is a quota, not unlimited hosting. If the quota is exhausted and no payment method is set up, Codespaces access is blocked until the next billing cycle. See [GitHub Codespaces billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces).
 
 ---
 
 ## Usage Instructions
 
-### Start Windows Environment
+When the Codespace is created or rebuilt, Docker Compose starts the Windows container automatically.
 
-Start the Windows container:
+- **Open Windows:** open forwarded port `8006` in the Ports tab.
+- **Stop Windows:** stop the Codespace from the Codespaces menu.
+- **Resume Windows:** reopen the same Codespace.
+- **Keep data:** the virtual disk lives in the `windows/` folder and is excluded from Git.
 
-```bash
-docker-compose -f windows10.yml up -d
-```
-
-### Stop Windows Environment
-
-Stop the Windows container gracefully:
-
-```bash
-docker stop windows
-```
-
-### Restart Windows
-
-Restart the container (useful after freezes):
-
-```bash
-docker restart windows
-```
-
-### View Container Logs
-
-Monitor Windows container activity:
-
-```bash
-docker logs -f windows
-```
-
-Press Ctrl+C to exit log view.
-
-### Complete Removal
-
-Remove container and all data volumes:
-
-```bash
-docker-compose -f windows10.yml down -v
-```
-
-**⚠️ Warning**: This deletes all Windows data permanently.
+For manual Docker use in a compatible Linux host, run `docker compose up -d` from the repository root. To view logs, use `docker compose logs -f`.
 
 ---
 
