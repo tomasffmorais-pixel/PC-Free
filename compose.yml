@@ -9,6 +9,7 @@ services:
       KEYBOARD: "pt-PT"
       RAM_SIZE: "4G"
       CPU_CORES: "2"
+      DISK_SIZE: "32G"
     devices:
       - /dev/kvm
       - /dev/net/tun
