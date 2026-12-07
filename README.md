@@ -8,7 +8,7 @@ Run a Windows 10 environment in your browser using Docker and GitHub Codespaces.
 [![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=flat&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Windows 10](https://img.shields.io/badge/Windows-10-0078D6?style=flat&logo=windows&logoColor=white)](https://www.microsoft.com/windows)
 
-**[🇪🇸 Español](#español)** • **[🚀 Quick Start](#quick-start-run-windows-10-in-5-minutes)** • **[📖 Documentation](#documentation)** • **[🐛 Report Bug](https://github.com/jephersonRD/pc-free/issues)**
+**[🇪🇸 Español](#español)** • **[🚀 Quick Start](#quick-start-github-codespaces)** • **[📖 Documentation](#documentation)** • **[🐛 Report Bug](https://github.com/jephersonRD/pc-free/issues)**
 
 ![Windows 10 Desktop in Browser](./images/windows10-desktop.png)
 
@@ -23,7 +23,7 @@ PC-Free is an open-source project that lets you run Windows 10 directly in your 
 - ✅ **No local installation** - Runs through your browser
 - ⚠️ **Quota-based** - Uses the monthly GitHub Codespaces allowance
 - ✅ **Browser-Based** - Access Windows from any device
-- ✅ **5-Minute Setup** - Deploy Windows 10 in minutes
+- ✅ **Automatic startup** - Codespaces starts the Windows container from the repository configuration
 - ✅ **No PC Required** - Run Windows without owning a Windows PC
 - ✅ **Docker Container** - Isolated, secure, and portable
 - ✅ **Persistent Data** - Your files and apps survive restarts
@@ -35,7 +35,7 @@ PC-Free is an open-source project that lets you run Windows 10 directly in your 
 
 - [Features](#features)
 - [Use Cases](#use-cases---when-to-use-pc-free)
-- [Quick Start](#quick-start-run-windows-10-in-5-minutes)
+- [Quick Start](#quick-start-github-codespaces)
 - [System Requirements](#system-requirements)
 - [Installation Guide](#guía-rápida)
 - [Usage Instructions](#usage-instructions)
@@ -111,7 +111,7 @@ For manual Docker use in a compatible Linux host, run `docker compose up -d` fro
 
 ### Customize System Resources
 
-Edit `windows10.yml` to adjust resources:
+Edit `compose.yml` to adjust resources:
 
 ```yaml
 environment:
@@ -361,7 +361,7 @@ If PC-Free helped you, consider:
 
 1. Haz fork del repositorio
 2. Abre en Codespace
-3. Sigue la Guía Rápida arriba
+3. Sigue la sección Quick Start arriba
 4. Accede al puerto 8006
 
 [Ver documentación completa →](https://github.com/jephersonRD/pc-free/wiki)
