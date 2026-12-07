@@ -1,0 +1,13 @@
+{
+  "name": "PC-Free Windows 10",
+  "service": "windows",
+  "dockerComposeFile": "compose.yml",
+  "forwardPorts": [8006],
+  "portsAttributes": {
+    "8006": {
+      "label": "Windows 10",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "shutdownAction": "stopCompose"
+}
