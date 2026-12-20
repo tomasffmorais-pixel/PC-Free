@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>ClickFlow — Auto Clicker</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--card:#151e30;--line:#2b3a56;--muted:#9cabc4;--text:#eff4ff;--accent:#8274ff;--green:#32c69d;--red:#e46b7b}
@@ -32,7 +37,7 @@ button{font:inherit;cursor:pointer;border:1px solid transparent;border-radius:10
 </head>
 <body>
 <main class="app">
-<header><div class="brand"><div class="logo">⚡</div><div><h1>ClickFlow</h1><p>Auto Clicker + Auto Keyboard</p></div></div><div class="pill">Controlador · Aba 1</div></header>
+<header><div class="brand"><div class="logo">⚡</div><div><h1>ClickFlow</h1><p>Auto Clicker + Auto Keyboard</p></div></div><div class="top-right"><button class="btn btn-primary" id="install-app" hidden>＋ Instalar app</button><div class="pill">APP · ChromeOS</div></div></header>
 <h2>Controla a segunda aba<br>pela primeira.</h2>
 <p class="sub">Abre o site na segunda aba, liga-o com o favorito ClickFlow e usa este painel para gravar cliques e teclas, escolher botões e reproduzir sequências.</p>
 <div class="grid">
@@ -102,6 +107,12 @@ $("run-clickers").addEventListener("click",()=>{post("CLICKERS",{items:clickers,
 $("clear-clickers").addEventListener("click",()=>{clickers=[];renderClickers()});
 window.addEventListener("message",e=>{if(!target||e.source!==target||!e.data||e.data.app!=="ClickFlow")return;const m=e.data;if(m.type==="AGENT_READY"){setConnected(true,"Segunda aba ligada",m.title||m.url||"ClickFlow ativo no site.");setStatus("Ligado à segunda aba","Podes gravar ou escolher elementos.");}else if(m.type==="STEP"){steps.push(m.step);setStatus("A gravar…",m.count+" ações capturadas na segunda aba.");update()}else if(m.type==="RECORDING"){recording=true;update()}else if(m.type==="RECORDING_STOPPED"){recording=false;steps=m.steps||steps;setStatus("Gravação guardada",steps.length+" ações capturadas.");update()}else if(m.type==="PICKED"){picked={selector:m.selector,label:m.label};$("selector").value=m.selector;$("label").value=m.label;setStatus("Elemento selecionado",m.label+" — carrega em Adicionar.")}else if(m.type==="PLAY_DONE"){runActive=false;setStatus("Execução terminada","A segunda aba concluiu a sequência.");update()}});
 window.addEventListener("beforeunload",()=>{try{post("STOP")}catch(e){}});
+let installPrompt=null;
+const installButton=document.getElementById("install-app");
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;installButton.hidden=false;});
+installButton?.addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true;});
+window.addEventListener("appinstalled",()=>{installButton.hidden=true;setStatus("ClickFlow instalado","Abre-o pelo lançador do Chromebook.");});
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 update();
 })();
 </script>
