@@ -69,25 +69,38 @@ var actions=document.createElement("div");actions.className="actions";
 function makeButton(id,label,wide){var b=document.createElement("button");b.id=id;b.textContent=label;if(wide)b.className="wide";return b;}
 var scanButton=makeButton("scan","ANALISAR",false);
 var pauseButton=makeButton("pause","PAUSAR / RESTAURAR",false);
+var autoSkipButton=makeButton("auto","AUTO-IGNORAR: LIGADO",true);
 var closeButton=makeButton("close","FECHAR E RESTAURAR",true);
-actions.appendChild(scanButton);actions.appendChild(pauseButton);actions.appendChild(closeButton);
+actions.appendChild(scanButton);actions.appendChild(pauseButton);actions.appendChild(autoSkipButton);actions.appendChild(closeButton);
 var foot=document.createElement("div");foot.className="foot";foot.textContent="Filtro visual local · não bloqueia pedidos nem anúncios em vídeo";
 panel.appendChild(head);panel.appendChild(desc);panel.appendChild(statusNode);panel.appendChild(countRow);panel.appendChild(actions);panel.appendChild(foot);ui.appendChild(panel);
 (document.documentElement||document.body).appendChild(host);
-var status=ui.querySelector(".status"),count=ui.querySelector("#count"),pause=ui.querySelector("#pause");
-var active=true,observer=null,timer=0,total=0;
+var status=ui.querySelector(".status"),count=ui.querySelector("#count"),pause=ui.querySelector("#pause"),autoButton=ui.querySelector("#auto");
+var active=true,observer=null,timer=0,total=0,autoSkip=true,skipTimer=0,lastSkipAt=0,skipCount=0;
 var adWords=/(^|[\s_-])(ad|ads|advert|advertisement|sponsor|sponsored|promoted)([\s_-]|$)/i;
 var labelWords=/\b(advertisement|sponsored|sponsor|promoted|publicidade|publicitário|publicitaria|anúncio|anuncio|patrocinado|patrocinada|conteúdo patrocinado)\b/i;
 var networks=/(doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google|taboola\.com|outbrain\.com|criteo\.com|adnxs\.com|pubmatic\.com|rubiconproject\.com|amazon-adsystem\.com|smartadserver\.com|adform\.net)/i;
 var explicitSelectors=["ytd-display-ad-renderer","ytd-promoted-sparkles-web-renderer","ytd-ad-slot-renderer","ytd-in-feed-ad-layout-renderer","ytd-banner-promo-renderer","ytd-action-companion-ad-renderer","ytm-promoted-sparkles-web-renderer","[id='player-ads']","[id='masthead-ad']"];
 var isYouTube=/(^|\.)youtube\.com$/i.test(location.hostname);
 var ytSelectors=[
+/* Home, browse, subscriptions and search promoted placements */
 "ytd-ad-slot-renderer","ytd-display-ad-renderer","ytd-promoted-sparkles-web-renderer",
 "ytd-promoted-video-renderer","ytd-in-feed-ad-layout-renderer","ytd-banner-promo-renderer",
 "ytd-action-companion-ad-renderer","ytd-search-pyv-renderer","ytd-companion-slot-renderer",
-"#masthead-ad","#player-ads",".video-ads",".video-ads-container",".video-ads-wrapper",
+"ytd-companion-ad-renderer","ytd-player-legacy-desktop-watch-ads-renderer",
+"ytd-promoted-sparkles-text-search-renderer","ytm-companion-slot","ad-slot-renderer",
+"#masthead-ad","#player-ads","#companion","#companion-ad",
+".video-ads",".video-ads-container",".video-ads-wrapper",
+/* In-player overlays, companion cards and ad progress chrome */
 ".ytp-ad-overlay-container",".ytp-ad-overlay-slot",".ytp-ad-image-overlay",
 ".ytp-ad-text-overlay",".ytp-ad-player-overlay",".ytp-ad-module",
+".ytp-ad-progress-list",".ytp-ad-preview-container",".ytp-ad-message-container",
+".ytp-ad-player-overlay-instream-info",".ytp-ad-player-overlay-layout",
+".ytp-ad-player-overlay-content",".ytp-ad-player-overlay-background",
+".ytp-ad-info-dialog-container",".ytp-ad-survey",
+/* Shorts, cards and mobile placements */
+"ytm-companion-ad-renderer","ytm-rich-item-renderer > ad-slot-renderer",
+"ytd-reel-video-renderer ytd-ad-slot-renderer",
 "ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer)",
 "ytd-rich-item-renderer:has(ytd-ad-slot-renderer)"
 ];
@@ -115,6 +128,54 @@ for(var k=0;k<attrs.length;k++){var x=child[j].getAttribute(attrs[k]);if(x&&netw
 }
 }catch(e){}
 return false;
+}
+var skipSelectors=[
+"button.ytp-ad-skip-button","button.ytp-ad-skip-button-modern",
+"button.ytp-skip-ad-button",".ytp-ad-skip-button button",
+".ytp-ad-skip-button-modern button",".ytp-skip-ad-button button",
+"button[aria-label*='Skip ad' i]","button[aria-label*='Skip Ads' i]",
+"button[aria-label*='Ignorar anúncio' i]","button[aria-label*='Ignorar anúncios' i]",
+"button[aria-label*='Saltar anúncio' i]","button[aria-label*='Pular anúncio' i]"
+];
+var closeOverlaySelectors=[
+".ytp-ad-overlay-close-button",".ytp-ad-information-close-button",
+"button[aria-label*='Close ad' i]","button[aria-label*='Fechar anúncio' i]"
+];
+function autoSkipAd(){
+if(!isYouTube||!active||!autoSkip)return;
+if(Date.now()-lastSkipAt<1300)return;
+var clicked=false;
+roots().some(function(root){
+for(var si=0;si<skipSelectors.length;si++){
+var buttons=[];try{buttons=Array.from(root.querySelectorAll(skipSelectors[si]));}catch(e){}
+for(var bi=0;bi<buttons.length;bi++){
+var btn=buttons[bi];if(!visible(btn)||btn.disabled||btn.getAttribute("aria-disabled")==="true")continue;
+var cls=String(btn.className&&btn.className.baseVal||btn.className||"");
+var label=((btn.getAttribute("aria-label")||"")+" "+(btn.getAttribute("title")||"")+" "+(btn.innerText||btn.textContent||"")).trim();
+var knownClass=/ytp-(ad-)?skip-ad-button|ytp-ad-skip-button/i.test(cls);
+var hasSkip=/(skip|ignorar|saltar|pular)/i.test(label);
+var hasAd=/(^|\\s)(ad|ads|an[uú]ncio|an[uú]ncios|advertisement)(\\s|$)/i.test(label);
+var exactSkip=/^(skip|ignorar|saltar|pular)(\\s+(ad|ads|an[uú]ncio|an[uú]ncios|advertisement))?$/i.test(label);
+if(knownClass||(hasSkip&&(hasAd||exactSkip))){
+try{btn.click();lastSkipAt=Date.now();skipCount++;status.textContent="Botão para ignorar anúncio acionado ("+skipCount+").";clicked=true;return true;}catch(e){}
+}
+}
+}
+return false;
+});
+if(clicked)return;
+roots().some(function(root){
+for(var ci=0;ci<closeOverlaySelectors.length;ci++){
+var nodes=[];try{nodes=Array.from(root.querySelectorAll(closeOverlaySelectors[ci]));}catch(e){}
+for(var ni=0;ni<nodes.length;ni++){var b=nodes[ni];if(visible(b)&&!b.disabled){try{b.click();lastSkipAt=Date.now();status.textContent="Sobreposição publicitária fechada.";return true;}catch(e){}}}
+}
+return false;
+});
+}
+function playerAdActive(){
+return roots().some(function(root){
+try{return !!root.querySelector(".html5-video-player.ad-showing, .html5-video-player.ad-interrupting, #movie_player.ad-showing, #movie_player.ad-interrupting, ytd-player.ad-showing");}catch(e){return false;}
+});
 }
 function installRootStyle(root){
 if(root===document)return;
@@ -187,7 +248,8 @@ var hidden=new Set();
 allRoots.forEach(function(root){try{root.querySelectorAll("["+HIDE+"='1']").forEach(function(el){hidden.add(el);});}catch(e){}});
 var n=hidden.size;
 count.textContent=String(n);
-status.textContent=n?(isYouTube?n+" elemento(s) publicitário(s) visual(is) do YouTube ocultado(s).":n+" bloco(s) com sinais suficientes foram ocultados."):"Não encontrei elementos publicitários visuais com as regras atuais.";
+status.textContent=n?(isYouTube?n+" elemento(s) publicitário(s) visual(is) ocultado(s).":n+" bloco(s) com sinais suficientes foram ocultados."):"Não encontrei elementos publicitários visuais com as regras atuais.";
+if(isYouTube&&playerAdActive()&&autoSkip){status.textContent+=" Anúncio no leitor detetado; à procura de botão para ignorar.";}
 }
 function restore(){
 if(observer)observer.disconnect();
@@ -200,13 +262,15 @@ active=true;pause.textContent="PAUSAR / RESTAURAR";
 if(observer)observer.disconnect();
 observer=new MutationObserver(function(){if(!active)return;clearTimeout(timer);timer=setTimeout(scan,350);});
 observer.observe(document.documentElement,{childList:true,subtree:true});
+if(skipTimer)clearInterval(skipTimer);skipTimer=setInterval(autoSkipAd,650);
 scan();
 }
 function onYouTubeNavigation(){if(active){clearTimeout(timer);timer=setTimeout(scan,500);}}
-function stop(){active=false;restore();if(observer)observer.disconnect();style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
+function stop(){active=false;restore();if(observer)observer.disconnect();if(skipTimer)clearInterval(skipTimer);skipTimer=0;style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
 host.__psStop=stop;
 ui.querySelector("#scan").addEventListener("click",scan);
-pause.addEventListener("click",function(){if(active){active=false;restore();pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}});
+pause.addEventListener("click",function(){if(active){active=false;restore();if(skipTimer)clearInterval(skipTimer);skipTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}});
+autoButton.addEventListener("click",function(){autoSkip=!autoSkip;autoButton.textContent="AUTO-IGNORAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará acionar apenas botões explícitos para ignorar anúncios.":"Auto-ignorar desligado.";});
 ui.querySelector("#close").addEventListener("click",function(){stop();host.remove();});
 if(isYouTube)document.addEventListener("yt-navigate-finish",onYouTubeNavigation);
 start();
