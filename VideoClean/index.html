@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>VideoClean — Ver vídeos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#101827;color:#f4f7fc;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:22px}
+main{width:min(100%,680px)}
+header{text-align:center;margin-bottom:24px}
+.logo{margin:0 auto 14px;width:62px;height:62px;display:grid;place-items:center;border-radius:20px;background:#263a55;font-size:30px}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:0 0 10px}
+.subtitle{margin:0 auto;color:#b9c6d9;max-width:560px}
+.card{background:#1b293d;border:1px solid #40516b;border-radius:18px;padding:24px;box-shadow:0 20px 60px #0005}
+label{display:block;font-weight:750;margin:12px 0 7px}
+input{display:block;width:100%;min-height:50px;background:#101827;color:#fff;border:1px solid #536985;border-radius:10px;padding:12px;font:15px system-ui}
+button,.open{display:block;width:100%;border:0;border-radius:12px;background:#6c63ea;color:#fff;padding:15px 18px;font:800 15px system-ui;cursor:pointer;text-align:center;text-decoration:none;margin-top:14px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.help{color:#b9c6d9;font-size:13px;margin:12px 0}
+#status{min-height:25px;color:#a6e8ca;font-size:13px;margin:12px 0 0}
+#result{display:none;margin-top:10px;padding:13px;border:1px solid #536985;border-radius:10px;background:#101827}
+#result a{color:#c3c0ff;overflow-wrap:anywhere}
+.note{margin-top:18px;padding:13px;border-radius:12px;background:#302b20;border:1px solid #685735;color:#f0dfbd;font-size:13px}
+footer{text-align:center;color:#8392a9;font-size:12px;margin-top:17px}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="logo">▶️</div>
+ <h1>VideoClean</h1>
+ <p class="subtitle">Abre vídeos do YouTube num leitor alternativo, sem a publicidade normal do YouTube.</p>
+</header>
+<section class="card">
+ <h2 style="margin:0 0 8px">Cola o link do vídeo</h2>
+ <form id="form">
+  <label for="video">Link do YouTube</label>
+  <input id="video" name="video" type="url" autocomplete="url" placeholder="https://www.youtube.com/watch?v=..." required>
+  <button id="submit" type="submit">ABRIR VÍDEO NO LEITOR ALTERNATIVO</button>
+ </form>
+ <p class="help">Aceita links youtube.com, youtu.be, Shorts e links de incorporação.</p>
+ <p id="status" role="status">O vídeo abre noutro site, não dentro do YouTube.</p>
+ <div id="result"><b>Link pronto:</b><br><a id="open" href="#" target="_blank" rel="noopener noreferrer">Abrir vídeo</a></div>
+ <div class="note"><b>Importante:</b> este leitor é um serviço público independente, não é o YouTube nem um bloqueador instalado no Chrome. Pode ficar temporariamente indisponível, e alguns vídeos privados, restritos por idade ou região podem não funcionar. Não introduzas a tua palavra-passe Google neste serviço.</div>
+</section>
+<footer>VideoClean · projeto independente · não modifica o PageShield nem o ClickFlow</footer>
+</main>
+<script>
+(function(){
+"use strict";
+const form=document.getElementById("form");
+const field=document.getElementById("video");
+const status=document.getElementById("status");
+const result=document.getElementById("result");
+const open=document.getElementById("open");
+function getId(raw){
+ let u;
+ try{u=new URL(raw.trim());}catch(e){throw new Error("Cola um endereço completo do YouTube.");}
+ const host=u.hostname.toLowerCase().replace(/^www\./,"").replace(/^m\./,"");
+ let id="";
+ if(host==="youtu.be") id=u.pathname.split("/").filter(Boolean)[0]||"";
+ else if(host==="youtube.com"||host==="youtube-nocookie.com"){
+  if(u.pathname==="/watch") id=u.searchParams.get("v")||"";
+  else {
+   const parts=u.pathname.split("/").filter(Boolean);
+   if(["shorts","embed","live","v"].includes(parts[0])) id=parts[1]||"";
+  }
+ } else throw new Error("Esse endereço não parece ser um link do YouTube.");
+ if(!/^[A-Za-z0-9_-]{11}$/.test(id)) throw new Error("Não consegui encontrar o código de 11 caracteres do vídeo. Confirma o link.");
+ return id;
+}
+form.addEventListener("submit",function(e){
+ e.preventDefault();
+ try{
+  const id=getId(field.value);
+  const target="https://invidious.tiekoetter.com/watch?v="+encodeURIComponent(id);
+  open.href=target;
+  open.textContent=target;
+  result.style.display="block";
+  status.textContent="Link preparado. Carrega em «Abrir vídeo» para o abrir.";
+ }catch(err){
+  result.style.display="none";
+  status.textContent=err.message;
+ }
+});
+})();
+</script>
+</body>
+</html>
