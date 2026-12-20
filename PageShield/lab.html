@@ -56,7 +56,23 @@ style.textContent="["+HIDE+"='1']{display:none!important;visibility:hidden!impor
 var host=document.createElement("div");
 host.id=PANEL_ID;
 var ui=host.attachShadow({mode:"open"});
-ui.innerHTML='<style>:host{all:initial}.panel{position:fixed;z-index:2147483647;right:14px;bottom:14px;width:280px;max-width:calc(100vw - 28px);background:#142238;color:#f5f7fc;border:1px solid #647b9b;border-radius:14px;padding:12px;box-shadow:0 8px 30px #000b;font:12px/1.45 system-ui,sans-serif}.head{font-size:14px;font-weight:850;margin-bottom:7px}.desc{color:#c3d0e2;margin-bottom:8px}.status{color:#b4eccf;min-height:30px}.count{color:#9eafc8;font-size:11px;margin:5px 0 9px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}button{border:1px solid #7186a4;border-radius:8px;background:#2c4160;color:white;padding:9px 5px;font:750 10px system-ui;cursor:pointer}button.wide{grid-column:1/-1;background:#49303a;border-color:#906071}.foot{color:#93a5bf;font-size:9px;margin-top:8px}</style><div class="panel"><div class="head">🧠 PAGESHIELD INSIGHT</div><div class="desc">Triangulação experimental de anúncios</div><div class="status" role="status">A preparar análise…</div><div class="count">Blocos ocultados: <b id="count">0</b></div><div class="actions"><button id="scan">ANALISAR</button><button id="pause">PAUSAR / RESTAURAR</button><button id="close" class="wide">FECHAR E RESTAURAR</button></div><div class="foot">Filtro visual local · não bloqueia pedidos nem anúncios em vídeo</div></div>';
+var uiStyle=document.createElement("style");
+uiStyle.textContent=":host{all:initial}.panel{position:fixed;z-index:2147483647;right:14px;bottom:14px;width:280px;max-width:calc(100vw - 28px);background:#142238;color:#f5f7fc;border:1px solid #647b9b;border-radius:14px;padding:12px;box-shadow:0 8px 30px #000b;font:12px/1.45 system-ui,sans-serif}.head{font-size:14px;font-weight:850;margin-bottom:7px}.desc{color:#c3d0e2;margin-bottom:8px}.status{color:#b4eccf;min-height:30px}.count{color:#9eafc8;font-size:11px;margin:5px 0 9px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}button{border:1px solid #7186a4;border-radius:8px;background:#2c4160;color:white;padding:9px 5px;font:750 10px system-ui;cursor:pointer}button.wide{grid-column:1/-1;background:#49303a;border-color:#906071}.foot{color:#93a5bf;font-size:9px;margin-top:8px}";
+ui.appendChild(uiStyle);
+var panel=document.createElement("div");panel.className="panel";
+var head=document.createElement("div");head.className="head";head.textContent="🧠 PAGESHIELD INSIGHT";
+var desc=document.createElement("div");desc.className="desc";desc.textContent="Triangulação experimental de anúncios";
+var statusNode=document.createElement("div");statusNode.className="status";statusNode.setAttribute("role","status");statusNode.textContent="A preparar análise…";
+var countRow=document.createElement("div");countRow.className="count";countRow.appendChild(document.createTextNode("Blocos ocultados: "));
+var countNode=document.createElement("b");countNode.id="count";countNode.textContent="0";countRow.appendChild(countNode);
+var actions=document.createElement("div");actions.className="actions";
+function makeButton(id,label,wide){var b=document.createElement("button");b.id=id;b.textContent=label;if(wide)b.className="wide";return b;}
+var scanButton=makeButton("scan","ANALISAR",false);
+var pauseButton=makeButton("pause","PAUSAR / RESTAURAR",false);
+var closeButton=makeButton("close","FECHAR E RESTAURAR",true);
+actions.appendChild(scanButton);actions.appendChild(pauseButton);actions.appendChild(closeButton);
+var foot=document.createElement("div");foot.className="foot";foot.textContent="Filtro visual local · não bloqueia pedidos nem anúncios em vídeo";
+panel.appendChild(head);panel.appendChild(desc);panel.appendChild(statusNode);panel.appendChild(countRow);panel.appendChild(actions);panel.appendChild(foot);ui.appendChild(panel);
 (document.documentElement||document.body).appendChild(host);
 var status=ui.querySelector(".status"),count=ui.querySelector("#count"),pause=ui.querySelector("#pause");
 var active=true,observer=null,timer=0,total=0;
