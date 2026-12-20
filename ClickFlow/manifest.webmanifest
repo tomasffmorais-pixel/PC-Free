@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "ClickFlow — teclas de gravar e parar",
+  "name": "ClickFlow — Gravar e executar",
   "short_name": "ClickFlow",
-  "description": "Grava cliques e teclas com atalhos configuráveis e executa ações noutra aba.",
+  "description": "Grava ações numa aba e executa noutra com botões separados.",
   "lang": "pt-PT",
   "start_url": "./",
   "scope": "./",
