@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Gravador de ecrã",
-  "short_name": "Gravador",
-  "description": "Grava o ecrã do Chromebook num ficheiro de vídeo.",
+  "name": "ClickFlow — Gravar e executar",
+  "short_name": "ClickFlow",
+  "description": "Grava cliques e teclas em páginas Web e repete as ações.",
   "lang": "pt-PT",
   "start_url": "./",
   "scope": "./",
