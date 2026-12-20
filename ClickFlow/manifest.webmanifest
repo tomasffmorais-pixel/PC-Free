@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "ClickFlow — Auto Clicker",
+  "short_name": "ClickFlow",
+  "description": "Grava e reproduz cliques e teclas entre duas abas do navegador.",
+  "lang": "pt-PT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "theme_color": "#0b1020",
+  "background_color": "#0a0f1d",
+  "icons": [
+    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
