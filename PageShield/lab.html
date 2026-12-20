@@ -37,7 +37,7 @@ footer{text-align:center;color:#8392a9;font-size:12px;margin:20px 0}
 <button id="copy" type="button">GERAR E COPIAR FAVORITO</button>
 <textarea id="code" readonly aria-label="Código do favorito"></textarea>
 <p id="status" role="status">O código será mostrado aqui. Se a cópia automática falhar, copia-o manualmente.</p>
-<div class="notice"><b>Limites importantes:</b> isto é um filtro visual experimental que atua apenas sobre elementos que a página expõe ao JavaScript do próprio site. Não bloqueia pedidos de rede, não consegue inspecionar o interior de iframes de outros domínios e não remove anúncios integrados no fluxo de vídeo do YouTube. Pode esconder conteúdo legítimo por engano; o botão PAUSAR / RESTAURAR repõe os elementos que ocultou.</div>
+<div class="notice"><b>O que tenta fazer:</b> esconder anúncios visuais, clicar em «Ignorar anúncio», fechar sobreposições e, quando o leitor do YouTube marca claramente um segmento como publicidade, tentar avançá-lo ou reproduzi-lo mais depressa. O resultado depende do tipo de anúncio e do que o leitor permite. Pode esconder conteúdo legítimo por engano; usa PAUSAR / RESTAURAR para repor os elementos.</div>
 </section>
 <footer>PageShield Insight · protótipo independente · não altera ClickFlow, VideoClean ou PageShield Pro</footer>
 </main>
@@ -70,11 +70,11 @@ var actions=document.createElement("div");actions.className="actions";
 function makeButton(id,label,wide){var b=document.createElement("button");b.id=id;b.textContent=label;if(wide)b.className="wide";return b;}
 var scanButton=makeButton("scan","ANALISAR",false);
 var pauseButton=makeButton("pause","PAUSAR / RESTAURAR",false);
-var autoSkipButton=makeButton("auto","AUTO-IGNORAR: LIGADO",true);
+var autoSkipButton=makeButton("auto","IGNORAR / ACELERAR: LIGADO",true);
 var clearErrorButton=makeButton("clearerror","LIMPAR DIAGNÓSTICO",true);
 var closeButton=makeButton("close","FECHAR E RESTAURAR",true);
 actions.appendChild(scanButton);actions.appendChild(pauseButton);actions.appendChild(autoSkipButton);actions.appendChild(clearErrorButton);actions.appendChild(closeButton);
-var foot=document.createElement("div");foot.className="foot";foot.textContent="Filtro visual local · não bloqueia pedidos nem anúncios em vídeo";
+var foot=document.createElement("div");foot.className="foot";foot.textContent="Filtro visual · tenta ignorar e acelerar anúncios que o leitor identifica";
 panel.appendChild(head);panel.appendChild(desc);panel.appendChild(statusNode);panel.appendChild(errorNode);panel.appendChild(countRow);panel.appendChild(actions);panel.appendChild(foot);ui.appendChild(panel);
 (document.documentElement||document.body).appendChild(host);
 var status=ui.querySelector(".status"),count=ui.querySelector("#count"),pause=ui.querySelector("#pause"),autoButton=ui.querySelector("#auto");
@@ -158,6 +158,7 @@ var skipSelectors=[
 "button.ytp-ad-skip-button","button.ytp-ad-skip-button-modern",
 "button.ytp-skip-ad-button",".ytp-ad-skip-button button",
 ".ytp-ad-skip-button-modern button",".ytp-skip-ad-button button",
+".ytp-ad-skip-button-container button",".ytp-ad-skip-button-slot button",
 "button[aria-label*='Skip ad' i]","button[aria-label*='Skip Ads' i]",
 "button[aria-label*='Ignorar anúncio' i]","button[aria-label*='Ignorar anúncios' i]",
 "button[aria-label*='Saltar anúncio' i]","button[aria-label*='Pular anúncio' i]"
@@ -169,6 +170,7 @@ var closeOverlaySelectors=[
 function autoSkipAd(){try{autoSkipAdInternal();}catch(e){reportError("procurar ou acionar o botão para ignorar anúncio",e);}}
 function autoSkipAdInternal(){
 if(!isYouTube||!active||!autoSkip)return;
+var adDetected=accelerateRecognizedAd();
 if(Date.now()-lastSkipAt<1300)return;
 var clicked=false;
 roots().some(function(root){
@@ -190,6 +192,7 @@ try{btn.click();lastSkipAt=Date.now();skipCount++;status.textContent="Botão par
 return false;
 });
 if(clicked)return;
+if(adDetected&&playerAdActive()){status.textContent="Anúncio reconhecido: a tentar acelerar; ainda não apareceu um botão para ignorar.";}
 roots().some(function(root){
 for(var ci=0;ci<closeOverlaySelectors.length;ci++){
 var nodes=[];try{nodes=Array.from(root.querySelectorAll(closeOverlaySelectors[ci]));}catch(e){}
@@ -198,11 +201,61 @@ for(var ni=0;ni<nodes.length;ni++){var b=nodes[ni];if(visible(b)&&!b.disabled){t
 return false;
 });
 }
-function playerAdActive(){
-return roots().some(function(root){
-try{return !!root.querySelector(".html5-video-player.ad-showing, .html5-video-player.ad-interrupting, #movie_player.ad-showing, #movie_player.ad-interrupting, ytd-player.ad-showing");}catch(e){return false;}
-});
+var adPlayback={active:false,video:null,muted:false,rate:1,seekAttempted:false};
+function getActiveAdPlayer(){
+var selectors=["#movie_player.ad-showing","#movie_player.ad-interrupting",".html5-video-player.ad-showing",".html5-video-player.ad-interrupting","ytd-player.ad-showing","ytd-player.ad-interrupting"];
+var found=null;
+roots().some(function(root){
+for(var i=0;i<selectors.length;i++){
+try{var el=root.querySelector(selectors[i]);if(el){found=el;return true;}}catch(e){reportError("detetar o estado publicitário do leitor ("+selectors[i]+")",e);}
 }
+return false;
+});
+return found;
+}
+function restoreAdPlayback(){
+if(!adPlayback.active)return;
+try{
+if(adPlayback.video&&adPlayback.video.isConnected){
+adPlayback.video.muted=adPlayback.muted;
+adPlayback.video.playbackRate=adPlayback.rate;
+}
+}catch(e){reportError("restaurar som e velocidade depois do anúncio",e);}
+adPlayback={active:false,video:null,muted:false,rate:1,seekAttempted:false};
+}
+function accelerateRecognizedAd(){
+var player=getActiveAdPlayer();
+if(!player){restoreAdPlayback();return false;}
+var video=null;
+try{video=player.querySelector("video.html5-main-video, video")||document.querySelector("#movie_player video.html5-main-video, .html5-video-player video");}
+catch(e){reportError("localizar o vídeo publicitário",e);return false;}
+if(!video)return false;
+if(!adPlayback.active||adPlayback.video!==video){
+restoreAdPlayback();
+adPlayback={active:true,video:video,muted:!!video.muted,rate:Number(video.playbackRate)||1,seekAttempted:false};
+}
+try{
+video.muted=true;
+if(Number(video.playbackRate)<8)video.playbackRate=8;
+if(!adPlayback.seekAttempted){
+adPlayback.seekAttempted=true;
+var duration=Number(video.duration),current=Number(video.currentTime);
+if(isFinite(duration)&&duration>0&&duration<=180&&isFinite(current)&&current<duration-0.8){
+try{
+video.currentTime=Math.max(0,duration-0.2);
+status.textContent="Anúncio reconhecido: a tentar avançar para o fim e acelerar a reprodução.";
+}catch(seekError){
+reportError("tentar avançar até ao fim do segmento publicitário",seekError);
+status.textContent="Anúncio reconhecido: não foi possível avançar; a tentar acelerar a reprodução.";
+}
+}else{
+status.textContent="Anúncio reconhecido: a tentar acelerar a reprodução.";
+}
+}
+return true;
+}catch(e){reportError("acelerar segmento publicitário",e);return false;}
+}
+function playerAdActive(){return !!getActiveAdPlayer();}
 function installRootStyle(root){
 if(root===document)return;
 if(ytStyleNodes.some(function(node){return node.getRootNode()===root;}))return;
@@ -294,11 +347,11 @@ if(skipTimer)clearInterval(skipTimer);skipTimer=setInterval(autoSkipAd,650);
 scan();
 }
 function onYouTubeNavigation(){if(active){try{clearTimeout(timer);timer=setTimeout(scan,500);}catch(e){reportError("acompanhar navegação interna do YouTube",e);}}}
-function stop(){active=false;restore();if(observer)observer.disconnect();if(skipTimer)clearInterval(skipTimer);skipTimer=0;style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
+function stop(){active=false;restore();restoreAdPlayback();if(observer)observer.disconnect();if(skipTimer)clearInterval(skipTimer);skipTimer=0;style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
 host.__psStop=stop;
 ui.querySelector("#scan").addEventListener("click",function(){try{clearError();scan();}catch(e){reportError("botão Analisar",e);}});
-pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();if(skipTimer)clearInterval(skipTimer);skipTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
-autoButton.addEventListener("click",function(){try{autoSkip=!autoSkip;autoButton.textContent="AUTO-IGNORAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará acionar apenas botões explícitos para ignorar anúncios.":"Auto-ignorar desligado.";}catch(e){reportError("alternar auto-ignorar anúncios",e);}});
+pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();restoreAdPlayback();if(skipTimer)clearInterval(skipTimer);skipTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
+autoButton.addEventListener("click",function(){try{autoSkip=!autoSkip;autoButton.textContent="IGNORAR / ACELERAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará acionar apenas botões explícitos para ignorar anúncios.":"Auto-ignorar desligado.";}catch(e){reportError("alternar auto-ignorar anúncios",e);}});
 clearErrorButton.addEventListener("click",clearError);
 ui.querySelector("#close").addEventListener("click",function(){try{stop();host.remove();}catch(e){reportError("fechar o painel e restaurar elementos",e);}});
 if(isYouTube)document.addEventListener("yt-navigate-finish",onYouTubeNavigation);
