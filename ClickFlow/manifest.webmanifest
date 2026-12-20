@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "ClickFlow — Gravar e executar",
+  "name": "ClickFlow — Gravar e executar noutra aba",
   "short_name": "ClickFlow",
-  "description": "Grava cliques e teclas em páginas Web e repete as ações.",
+  "description": "Grava ações numa aba e executa a sequência noutra aba do mesmo site.",
   "lang": "pt-PT",
   "start_url": "./",
   "scope": "./",
