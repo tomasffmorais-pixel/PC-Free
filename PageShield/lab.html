@@ -189,49 +189,146 @@ var skipSelectors=[
 ".ytp-ad-skip-button-container button",".ytp-ad-skip-button-slot button",
 "button[aria-label*='Skip ad' i]","button[aria-label*='Skip Ads' i]",
 "button[aria-label*='Ignorar anúncio' i]","button[aria-label*='Ignorar anúncios' i]",
-"button[aria-label*='Saltar anúncio' i]","button[aria-label*='Pular anúncio' i]"
+"button[aria-label*='Saltar anúncio' i]","button[aria-label*='Pular anúncio' i]",
+"[data-ad-skip]","[data-testid*='skip-ad' i]","[data-testid*='ad-skip' i]",
+"[class*='skip-ad' i]","[id*='skip-ad' i]",
+".videoAdUiSkipButton",".jw-skip",".ima-ad-skip",".ima-skip-button"
 ];
 var closeOverlaySelectors=[
 ".ytp-ad-overlay-close-button",".ytp-ad-information-close-button",
-"button[aria-label*='Close ad' i]","button[aria-label*='Fechar anúncio' i]"
+"[data-ad-close]","[class*='ad-close' i]","[id*='ad-close' i]",
+"[class*='close-ad' i]","[id*='close-ad' i]",
+".ima-ad-close",".ima-close-button",".jw-icon-close",
+"button[aria-label*='Close' i]","button[title*='Close' i]",
+"button[aria-label*='Fechar' i]","button[title*='Fechar' i]",
+"button[aria-label*='Fermer' i]","button[aria-label*='Cerrar' i]",
+"button[aria-label*='Schließen' i]","button[aria-label*='Chiudi' i]"
 ];
-function autoSkipAd(){try{autoSkipAdInternal();}catch(e){reportError("procurar ou acionar o botão para ignorar anúncio",e);}}
-function autoSkipAdInternal(){
-if(!isYouTube||!active)return;
-if(!autoSkip){restoreAdPlayback();return;}
-var adDetected=accelerateRecognizedAd();
-if(Date.now()-lastSkipAt<1300)return;
-var clicked=false;
-var playerRoot=document.querySelector("#movie_player")||document.querySelector(".html5-video-player")||document.querySelector("ytd-player");
-var scanRoots=playerRoot?[playerRoot]:[document];
-scanRoots.some(function(root){
-for(var si=0;si<skipSelectors.length;si++){
-var buttons=[];try{buttons=Array.from(root.querySelectorAll(skipSelectors[si]));}catch(e){reportError("procurar botão para ignorar anúncio ("+skipSelectors[si]+")",e);}
-for(var bi=0;bi<buttons.length;bi++){
-var btn=buttons[bi];if(!visible(btn)||btn.disabled||btn.getAttribute("aria-disabled")==="true")continue;
+var skipSelectorList=skipSelectors.join(",");
+var closeSelectorList=closeOverlaySelectors.join(",");
+function collectAdUiRoots(){
+var out=[],queue=[document],seen=new Set();
+while(queue.length&&out.length<50){
+var root=queue.shift();
+if(!root||seen.has(root))continue;
+seen.add(root);out.push(root);
+var nodes=[];
+try{nodes=root.querySelectorAll("*");}catch(e){continue;}
+for(var i=0;i<Math.min(nodes.length,5000);i++){
+var el=nodes[i];
+try{if(el.shadowRoot)queue.push(el.shadowRoot);}catch(e){}
+if(el.tagName==="IFRAME"||el.tagName==="FRAME"){
+try{if(el.contentDocument)queue.push(el.contentDocument);}catch(crossOriginFrameError){}
+}
+}
+}
+return out;
+}
+var adMarkerPattern=/(^|[\s_-])(ad|ads|advert|advertisement|sponsor|sponsored|promoted|publicidade|an[uú]ncio|annonce|werbung|annuncio|reklame|ima)([\s_-]|$)|adsbygoogle/i;
+function isAdContext(el){
+var node=el,depth=0;
+while(node&&depth<7){
+var attrs="";
+try{
+attrs=[node.id,node.className&&node.className.baseVal||node.className,
+node.getAttribute&&node.getAttribute("role"),
+node.getAttribute&&node.getAttribute("aria-label"),
+node.getAttribute&&node.getAttribute("title"),
+node.getAttribute&&node.getAttribute("data-testid"),
+node.getAttribute&&node.getAttribute("data-ad"),
+node.getAttribute&&node.getAttribute("data-ad-slot"),
+node.getAttribute&&node.getAttribute("data-ad-unit"),
+node.getAttribute&&node.getAttribute("data-advertisement")].join(" ");
+}catch(e){}
+if(adMarkerPattern.test(attrs))return true;
+var parent=node.parentElement;
+if(!parent){
+try{var tree=node.getRootNode&&node.getRootNode();parent=tree&&tree.host?tree.host:null;}catch(e){}
+}
+node=parent;depth++;
+}
+return false;
+}
+function buttonLabel(btn){
+return ((btn.getAttribute("aria-label")||"")+" "+
+(btn.getAttribute("title")||"")+" "+
+(btn.innerText||btn.textContent||"")).replace(/\s+/g," ").trim();
+}
+function isAdSkipButton(btn){
+if(!btn||!visible(btn)||btn.disabled||btn.getAttribute("aria-disabled")==="true")return false;
 var cls=String(btn.className&&btn.className.baseVal||btn.className||"");
-var label=((btn.getAttribute("aria-label")||"")+" "+(btn.getAttribute("title")||"")+" "+(btn.innerText||btn.textContent||"")).trim();
-var knownClass=/ytp-(ad-)?skip-ad-button|ytp-ad-skip-button/i.test(cls);
-var hasSkip=/(skip|ignorar|saltar|pular)/i.test(label);
-var hasAd=/(^|\s)(ad|ads|an[uú]ncio|an[uú]ncios|advertisement)(\s|$)/i.test(label);
-var exactSkip=/^(skip|ignorar|saltar|pular)(\s+(ad|ads|an[uú]ncio|an[uú]ncios|advertisement))?$/i.test(label);
-if(knownClass||(hasSkip&&(hasAd||exactSkip))){
-try{btn.click();lastSkipAt=Date.now();skipCount++;status.textContent="Botão para ignorar anúncio acionado ("+skipCount+").";clicked=true;return true;}catch(e){reportError("acionar botão para ignorar anúncio",e);}
+var id=String(btn.id||"");
+var label=buttonLabel(btn);
+var marker=cls+" "+id+" "+label+" "+
+(btn.getAttribute("data-testid")||"")+" "+
+(btn.getAttribute("data-ad-skip")||"");
+var known=/ytp-(ad-)?skip-ad-button|ytp-ad-skip-button|videoAdUiSkipButton|jw-skip|ima[^ ]*skip|skip-ad|ad-skip/i.test(marker);
+var hasSkip=/\b(skip|ignorar|saltar|pular|omitir|passer|sauter|überspringen|salta|saltare|overslaan)\b/i.test(label);
+var hasAd=/\b(ad|ads|advert|advertisement|an[uú]ncio|an[uú]ncios|publicidade|patrocinad[oa]s?|sponsored|sponsor|annonce|werbung|annuncio|reklame)\b/i.test(label);
+var exactSkip=/^(skip|ignorar|saltar|pular|omitir|passer|sauter|überspringen|salta|saltare|overslaan)(\s+(ad|ads|advert|an[uú]ncio|annonce))?$/i.test(label);
+return known||hasSkip&&(hasAd||isAdContext(btn))||exactSkip&&isAdContext(btn);
 }
+function isAdCloseButton(btn){
+if(!btn||!visible(btn)||btn.disabled||btn.getAttribute("aria-disabled")==="true")return false;
+var cls=String(btn.className&&btn.className.baseVal||btn.className||"");
+var id=String(btn.id||"");
+var label=buttonLabel(btn);
+var marker=cls+" "+id+" "+label+" "+
+(btn.getAttribute("data-testid")||"")+" "+
+(btn.getAttribute("data-ad-close")||"");
+var known=/ytp-ad-(overlay-)?close|ad-close|close-ad|ima[^ ]*close|jw-icon-close/i.test(marker);
+var saysClose=/\b(close|dismiss|fechar|encerrar|fermer|cerrar|schließen|chiudi|sluiten)\b/i.test(label);
+return known||saysClose&&isAdContext(btn);
 }
+function autoSkipAd(){try{autoSkipAdInternal();}catch(e){reportError("procurar ou acionar controlos de anúncios",e);}}
+function autoSkipAdInternal(){
+if(!active)return;
+if(!autoSkip){restoreAdPlayback();return;}
+var adDetected=isYouTube?accelerateRecognizedAd():false;
+if(Date.now()-lastSkipAt<900)return;
+var allRoots=collectAdUiRoots(),preferred=[];
+if(isYouTube){
+var playerRoot=document.querySelector("#movie_player")||document.querySelector(".html5-video-player")||document.querySelector("ytd-player");
+if(playerRoot)preferred.push(playerRoot);
+}
+allRoots.forEach(function(root){if(preferred.indexOf(root)<0)preferred.push(root);});
+var clicked=false,seenButtons=new Set();
+preferred.some(function(root){
+var buttons=[];
+try{buttons=Array.from(root.querySelectorAll(skipSelectorList));}
+catch(e){reportError("procurar botões para ignorar anúncios",e);return false;}
+for(var bi=0;bi<buttons.length;bi++){
+var btn=buttons[bi];if(seenButtons.has(btn))continue;seenButtons.add(btn);
+if(!isAdSkipButton(btn))continue;
+try{
+btn.click();lastSkipAt=Date.now();skipCount++;
+status.textContent="Botão para ignorar anúncio acionado ("+skipCount+").";
+clicked=true;return true;
+}catch(e){reportError("acionar botão para ignorar anúncio",e);}
 }
 return false;
 });
 if(clicked)return;
-if(adDetected&&playerAdActive()){status.textContent="Anúncio reconhecido: a tentar acelerar; ainda não apareceu um botão para ignorar.";}
-scanRoots.some(function(root){
-for(var ci=0;ci<closeOverlaySelectors.length;ci++){
-var nodes=[];try{nodes=Array.from(root.querySelectorAll(closeOverlaySelectors[ci]));}catch(e){}
-for(var ni=0;ni<nodes.length;ni++){var b=nodes[ni];if(visible(b)&&!b.disabled){try{b.click();lastSkipAt=Date.now();status.textContent="Sobreposição publicitária fechada.";return true;}catch(e){}}}
+if(adDetected&&playerAdActive()){
+status.textContent="Anúncio reconhecido: a tentar acelerar; ainda não apareceu um botão para ignorar.";
+}
+var seenClose=new Set();
+preferred.some(function(root){
+var nodes=[];
+try{nodes=Array.from(root.querySelectorAll(closeSelectorList));}catch(e){return false;}
+for(var ni=0;ni<nodes.length;ni++){
+var b=nodes[ni];if(seenClose.has(b))continue;seenClose.add(b);
+if(!isAdCloseButton(b))continue;
+try{
+b.click();lastSkipAt=Date.now();
+status.textContent="Sobreposição publicitária fechada automaticamente.";
+return true;
+}catch(e){reportError("fechar sobreposição publicitária",e);}
 }
 return false;
 });
 }
+var adPlayback={active:false,video:null,muted:false,rate:1,seekAttempted:false};
 var adPlayback={active:false,video:null,muted:false,rate:1,seekAttempted:false};
 function getActiveAdPlayer(){
 var selectors=["#movie_player.ad-showing","#movie_player.ad-interrupting",".html5-video-player.ad-showing",".html5-video-player.ad-interrupting","ytd-player.ad-showing","ytd-player.ad-interrupting"];
@@ -396,7 +493,7 @@ function stop(){active=false;savePreferences();restore();restoreAdPlayback();if(
 host.__psStop=stop;
 ui.querySelector("#scan").addEventListener("click",function(){try{clearError();scan();}catch(e){reportError("botão Analisar",e);}});
 pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();restoreAdPlayback();if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}savePreferences();}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
-autoButton.addEventListener("click",function(){try{autoSkip=!autoSkip;if(!autoSkip)restoreAdPlayback();autoButton.textContent="IGNORAR / ACELERAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará ignorar, avançar ou acelerar anúncios identificados pelo leitor.":"Auto-ignorar desligado; som e velocidade originais repostos.";savePreferences();}catch(e){reportError("alternar auto-ignorar anúncios",e);}});
+autoButton.addEventListener("click",function(){try{autoSkip=!autoSkip;if(!autoSkip)restoreAdPlayback();autoButton.textContent="IGNORAR / ACELERAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará ignorar controlos publicitários nesta página e acelerar anúncios identificados pelo YouTube.":"Auto-ignorar desligado; som e velocidade originais repostos.";savePreferences();}catch(e){reportError("alternar auto-ignorar anúncios",e);}});
 clearErrorButton.addEventListener("click",clearError);
 ui.querySelector("#close").addEventListener("click",function(){try{active=false;savePreferences();stop();host.remove();}catch(e){reportError("fechar o painel e restaurar elementos",e);}});
 if(isYouTube)document.addEventListener("yt-navigate-finish",onYouTubeNavigation);
