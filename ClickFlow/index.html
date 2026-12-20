@@ -37,7 +37,18 @@ button{font:inherit;cursor:pointer;border:1px solid transparent;border-radius:10
 </head>
 <body>
 <main class="app">
-<header><div class="brand"><div class="logo">⚡</div><div><h1>ClickFlow</h1><p>Auto Clicker + Auto Keyboard</p></div></div><div class="top-right"><button class="btn btn-primary" id="install-app" hidden>＋ Instalar app</button><div class="pill">APP · ChromeOS</div></div></header>
+<header><div class="brand"><div class="logo">⚡</div><div><h1>ClickFlow</h1><p>Auto Clicker + Auto Keyboard</p></div></div><div class="top-right"><button class="primary" id="install-app" type="button">＋ Instalar app</button><div class="pill">APP · ChromeOS</div></div></header>
+<section id="install-help" class="card" hidden style="margin:-10px 0 22px;border-color:#5b55a5;background:#171b35">
+  <strong style="display:block;margin-bottom:6px">Instalar ClickFlow no Chromebook</strong>
+  <p style="margin:0 0 10px;color:#c5cde0;font-size:12px">O Chrome não disponibilizou o botão automático nesta sessão. Usa o menu do navegador:</p>
+  <ol style="margin:0;padding-left:20px;color:#edf2ff;font-size:13px;line-height:1.8">
+    <li>Carrega nos três pontos <b>⋮</b> no canto superior direito do Chrome.</li>
+    <li>Escolhe <b>Transmitir, guardar e partilhar</b>.</li>
+    <li>Escolhe <b>Instalar página como app…</b> (ou <b>Instalar ClickFlow</b>).</li>
+    <li>Confirma em <b>Instalar</b>.</li>
+  </ol>
+  <p style="margin:10px 0 0;color:#f2c16d;font-size:11px">Se essa opção também não aparecer, o ChromeOS ou uma política de gestão do dispositivo está a bloquear a instalação de apps Web. Não existe um botão dentro do site que consiga ultrapassar essa restrição.</p>
+</section>
 <h2>Controla a segunda aba<br>pela primeira.</h2>
 <p class="sub">Abre o site na segunda aba, liga-o com o favorito ClickFlow e usa este painel para gravar cliques e teclas, escolher botões e reproduzir sequências.</p>
 <div class="grid">
@@ -109,10 +120,39 @@ window.addEventListener("message",e=>{if(!target||e.source!==target||!e.data||e.
 window.addEventListener("beforeunload",()=>{try{post("STOP")}catch(e){}});
 let installPrompt=null;
 const installButton=document.getElementById("install-app");
-window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;installButton.hidden=false;});
-installButton?.addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true;});
-window.addEventListener("appinstalled",()=>{installButton.hidden=true;setStatus("ClickFlow instalado","Abre-o pelo lançador do Chromebook.");});
-if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+const installHelp=document.getElementById("install-help");
+window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();
+  installPrompt=event;
+  installButton.textContent="＋ Instalar ClickFlow";
+});
+installButton?.addEventListener("click",async()=>{
+  if(installPrompt){
+    installPrompt.prompt();
+    const result=await installPrompt.userChoice;
+    installPrompt=null;
+    if(result?.outcome==="accepted"){
+      installButton.textContent="✓ Instalado";
+      installHelp.hidden=true;
+      setStatus("Instalação iniciada","Procura o ClickFlow no lançador do Chromebook.");
+    } else {
+      setStatus("Instalação cancelada","Podes voltar a carregar em Instalar app.");
+    }
+  } else {
+    installHelp.hidden=!installHelp.hidden;
+    if(!installHelp.hidden) installHelp.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+});
+window.addEventListener("appinstalled",()=>{
+  installButton.textContent="✓ ClickFlow instalado";
+  installHelp.hidden=true;
+  setStatus("ClickFlow instalado","Abre-o pelo lançador do Chromebook.");
+});
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("./sw.js")
+    .then(()=>{document.documentElement.dataset.sw="ok";})
+    .catch(error=>{document.documentElement.dataset.sw="error";console.error("ClickFlow service worker:",error);});
+}
 update();
 })();
 </script>
