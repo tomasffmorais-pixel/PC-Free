@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>ClickFlow — Auto Clicker</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#151e30;--line:#2b3a56;--muted:#9cabc4;--text:#eff4ff;--accent:#8274ff;--green:#32c69d;--red:#e46b7b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(850px 460px at 85% -10%,#2d2864 0%,transparent 60%),var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.app{max-width:1120px;margin:auto;padding:28px 20px}header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#8274ff,#39c6a5);display:grid;place-items:center;font-size:23px}.brand h1{font-size:21px;margin:0}.brand p{margin:1px 0;color:var(--muted);font-size:12px}
+.pill{border:1px solid #315e58;background:#102d2b;color:#9beed7;padding:7px 11px;border-radius:99px;font-size:12px}h2{font-size:clamp(25px,4vw,36px);line-height:1.13;letter-spacing:-.8px;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 22px;max-width:760px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:linear-gradient(180deg,#172238,#111a2b);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 15px 40px #0002}.wide{grid-column:1/-1}
+.title{font-weight:750;font-size:14px;margin-bottom:13px;display:flex;justify-content:space-between;align-items:center}.muted{color:var(--muted);font-size:12px}
+input,select,textarea{width:100%;background:#0d1525;border:1px solid #344563;border-radius:10px;padding:11px 12px;color:var(--text);font:inherit;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #8274ff55;border-color:var(--accent)}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row input{flex:1}
+button{font:inherit;cursor:pointer;border:1px solid transparent;border-radius:10px;padding:10px 13px;font-weight:700;color:white;white-space:nowrap}button:disabled{opacity:.42;cursor:not-allowed}
+.primary{background:linear-gradient(135deg,#8274ff,#6859ed)}.secondary{background:#263650;border-color:#3a4d6c}.green{background:#155b4c;border-color:#277b69}.red{background:#712d3b;border-color:#9c4356}.ghost{background:transparent;border-color:#40516f;color:#c5d1e5}.tiny{padding:7px 9px;font-size:12px}
+.status{display:flex;align-items:center;gap:11px;background:#0d1525;border:1px solid #2e405f;border-radius:12px;padding:12px;margin-top:12px}
+.led{width:10px;height:10px;border-radius:50%;background:#e8b75b;box-shadow:0 0 0 4px #e8b75b22;flex:none}.led.on{background:#35d4a7;box-shadow:0 0 0 4px #35d4a722}
+.status strong{display:block;font-size:13px}.status span{display:block;color:var(--muted);font-size:11px}
+.steps,.clickers{display:grid;gap:7px;max-height:250px;overflow:auto}.step,.clicker{display:flex;align-items:center;gap:9px;padding:9px 10px;background:#111b2d;border:1px solid #293955;border-radius:10px;min-width:0}
+.step .num{color:#8f9db6;font-size:11px;width:20px;flex:none}.step .desc{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.step .delay{color:var(--muted);font-size:11px;flex:none}
+.clicker strong{font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.clicker small{color:var(--muted);font-size:10px;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.clicker input{width:88px;padding:7px;font-size:12px}
+.empty{color:var(--muted);border:1px dashed #354765;border-radius:11px;text-align:center;padding:22px;font-size:12px}
+.bookmarklet{height:74px;resize:vertical;font:10px/1.3 ui-monospace,monospace;overflow-wrap:anywhere}
+.note{border:1px solid #5b4b2b;background:#2c2619;color:#ead8b4;border-radius:12px;padding:12px 14px;font-size:12px;margin-top:16px}.note strong{color:#ffe2a5}
+.steps-head{display:flex;gap:8px;align-items:center}.toggles{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+@media(max-width:740px){.app{padding:18px 13px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}header{align-items:flex-start}.pill{font-size:10px}.row.wrap{flex-wrap:wrap}.row.wrap button{flex:1}.clicker{flex-wrap:wrap}.clicker small{max-width:100%}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div class="brand"><div class="logo">⚡</div><div><h1>ClickFlow</h1><p>Auto Clicker + Auto Keyboard</p></div></div><div class="pill">Controlador · Aba 1</div></header>
+<h2>Controla a segunda aba<br>pela primeira.</h2>
+<p class="sub">Abre o site na segunda aba, liga-o com o favorito ClickFlow e usa este painel para gravar cliques e teclas, escolher botões e reproduzir sequências.</p>
+<div class="grid">
+<section class="card">
+<div class="title">1. SITE DE DESTINO <span class="muted">ABA 2</span></div>
+<div class="row"><input id="url" type="url" placeholder="https://exemplo.com" aria-label="URL do site"><button class="primary" id="open">Abrir site ↗</button></div>
+<div class="status"><i class="led" id="led"></i><div><strong id="connection">À espera da segunda aba</strong><span id="detail">Introduz um endereço e abre-o pelo botão.</span></div></div>
+<div class="muted" style="margin-top:12px">Depois de abrir o site, ativa o favorito ClickFlow na segunda aba. Volta a esta aba para controlar.</div>
+</section>
+<section class="card">
+<div class="title">2. LIGAÇÃO AO SITE <span class="muted">Configuração única</span></div>
+<p class="muted" style="margin:0 0 12px">Copia o código abaixo e guarda-o como favorito. Na segunda aba, clica nesse favorito para ligar a página ao painel.</p>
+<button class="secondary" id="copy" style="width:100%">Copiar código do favorito</button>
+<textarea id="bookmarklet" class="bookmarklet" readonly spellcheck="false"></textarea>
+<div class="muted">Chrome/Edge: cria um favorito qualquer → Editar → cola o código no campo URL. Ativa-o na aba do site.</div>
+</section>
+<section class="card">
+<div class="title">3. GRAVAR E REPRODUZIR <span class="muted" id="count">0 ações</span></div>
+<div class="row wrap">
+<button class="red" id="record" disabled>● Gravar</button><button class="secondary" id="stop" disabled>■ Parar</button><button class="green" id="play" disabled>▶ Reproduzir</button><button class="ghost" id="clear">Limpar</button>
+</div>
+<div class="row" style="margin-top:12px">
+<label class="muted" style="flex:1">Velocidade<select id="speed"><option value=".5">0,5×</option><option value="1" selected>1× Normal</option><option value="2">2×</option></select></label>
+<label class="muted" style="flex:1">Repetições<select id="repeat"><option value="1">1 vez</option><option value="5">5 vezes</option><option value="10">10 vezes</option><option value="inf">Contínuo</option></select></label>
+</div>
+<div class="status"><i class="led" id="runled"></i><div><strong id="runstatus">Pronto</strong><span id="runinfo">As ações gravadas aparecem abaixo.</span></div></div>
+</section>
+<section class="card">
+<div class="title">4. CLICKERS INDIVIDUAIS <span class="muted">Por elemento</span></div>
+<p class="muted" style="margin:0 0 12px">Escolhe um elemento na segunda aba ou escreve um seletor CSS, define o intervalo e adiciona-o à lista.</p>
+<div class="row wrap"><button class="secondary" id="pick" disabled>◎ Escolher elemento</button><input id="selector" placeholder="Seletor CSS, ex.: #botao" style="flex:1"></div>
+<div class="row" style="margin-top:8px"><input id="label" placeholder="Nome (opcional)" style="flex:1"><input id="delay" type="number" min="0" value="500" title="Intervalo em milissegundos" style="max-width:115px"><button class="primary" id="addclicker">Adicionar</button></div>
+<div class="muted" style="margin-top:5px">Intervalo antes do clique, em milissegundos.</div>
+<div id="clickers" class="clickers" style="margin:12px 0"><div class="empty">Ainda não adicionaste clickers.</div></div>
+<div class="row wrap"><button class="green" id="run-clickers" disabled>▶ Executar clickers</button><button class="ghost" id="clear-clickers" disabled>Limpar lista</button></div>
+</section>
+<section class="card wide">
+<div class="title">5. SEQUÊNCIA GRAVADA <span class="muted">Só nesta sessão</span></div>
+<div id="steps" class="steps"><div class="empty">Liga a segunda aba e carrega em Gravar para começar.</div></div>
+</section>
+</div>
+<div class="note"><strong>Limites do navegador:</strong> o painel não consegue controlar a segunda aba sem a ligação explícita feita pelo favorito. Alguns sites isolam as janelas (COOP) e podem impedir a ligação. Teclas reproduzidas são eventos sintéticos, não teclas físicas; algumas páginas ignoram-nos. O navegador também pode abrandar abas em segundo plano. Não grava palavras-passe e não envia a sequência para um servidor; os dados ficam na memória das duas abas.</div>
+</main>
+<script>
+(() => {
+"use strict";
+const agentCode = String.raw`(()=>{const APP="ClickFlow";const FLAG="__CLICKFLOW_AGENT__";if(window[FLAG]){try{window.opener.postMessage({app:APP,type:"AGENT_READY",title:document.title,url:location.href},"*")}catch(e){}return;}const parent=window.opener;if(!parent){alert("Abre este site pelo botão Abrir site no ClickFlow e ativa novamente o favorito.");return;}let recording=false,picking=false,steps=[],last=0,playToken=0,badge=null;const send=m=>{try{parent.postMessage({app:APP,...m},"*")}catch(e){}};const inBadge=e=>badge&&e.composedPath().includes(badge);function selector(el){if(!(el instanceof Element))return null;if(el.id){try{const q="#"+CSS.escape(el.id);if(document.querySelectorAll(q).length===1)return q}catch(e){}}const parts=[];while(el&&el.nodeType===1&&el!==document.documentElement){let s=el.tagName.toLowerCase();if(el.classList&&el.classList.length)s+="."+Array.from(el.classList).slice(0,2).map(CSS.escape).join(".");else{let n=1,x=el;while((x=x.previousElementSibling))if(x.tagName===el.tagName)n++;s+=":nth-of-type("+n+")"}parts.unshift(s);el=el.parentElement}return parts.join(" > ")}function state(el){if(!el)return null;const tag=el.tagName?.toLowerCase();if(tag==="input"){if(el.type==="password")return null;return {kind:"value",value:el.value,start:el.selectionStart,end:el.selectionEnd}}if(tag==="textarea")return {kind:"value",value:el.value,start:el.selectionStart,end:el.selectionEnd};if(el.isContentEditable)return {kind:"text",value:el.innerText};return null}function record(type,e,extra={}){if(!recording||inBadge(e))return;const el=e.target instanceof Element?e.target:null;if(!el)return;if(el.closest('input[type="password"]'))return;const now=performance.now();steps.push({type,delay:now-last,selector:selector(el),...extra});last=now;send({type:"STEP",step:steps[steps.length-1],count:steps.length})}function click(e){if(inBadge(e))return;if(picking){const el=e.target instanceof Element?e.target:null;if(!el)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();picking=false;send({type:"PICKED",selector:selector(el),label:(el.innerText||el.getAttribute("aria-label")||el.tagName).trim().slice(0,70)});badgeText("Elemento escolhido");return;}record("click",e)}function key(e){record(e.type,e,{key:e.key,code:e.code,location:e.location,repeat:e.repeat,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey,meta:e.metaKey})}function input(e){const el=e.target;if(!(el instanceof Element)||el.closest('input[type="password"]'))return;const st=state(el);if(st)record("input",e,{state:st})}function badgeText(t){if(badge)badge.querySelector("span").textContent=t}function addBadge(){badge=document.createElement("div");badge.id="__clickflow_badge__";badge.innerHTML="<span>ClickFlow ligado</span><button type='button' aria-label='Desligar'>×</button>";Object.assign(badge.style,{position:"fixed",right:"14px",top:"14px",zIndex:"2147483647",background:"#17243a",color:"#fff",border:"1px solid #8274ff",borderRadius:"10px",padding:"7px 10px",font:"12px system-ui",boxShadow:"0 6px 24px #0005",display:"flex",gap:"12px",alignItems:"center"});Object.assign(badge.querySelector("button").style,{border:0,background:"transparent",color:"#fff",fontSize:"17px",cursor:"pointer"});badge.querySelector("button").onclick=()=>{recording=false;picking=false;playToken++;window.removeEventListener("message",message);document.removeEventListener("click",click,true);document.removeEventListener("keydown",key,true);document.removeEventListener("keyup",key,true);document.removeEventListener("input",input,true);badge.remove();delete window[FLAG]};document.documentElement.appendChild(badge)}function setState(el,st){if(!el||!st)return;try{if(st.kind==="value"){const proto=el.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;const d=Object.getOwnPropertyDescriptor(proto,"value");d?.set?d.set.call(el,st.value):el.value=st.value;if(typeof st.start==="number"&&el.setSelectionRange)el.setSelectionRange(st.start,st.end??st.start);el.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertText",data:null}));}else if(st.kind==="text"){el.innerText=st.value;el.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertText",data:null}))}}catch(e){}}function find(s){try{return s?document.querySelector(s):null}catch(e){return null}}async function play(list,speed,repeats){recording=false;picking=false;const t=++playToken;for(let r=0;r<repeats;r++){for(const s of list){await new Promise(ok=>setTimeout(ok,Math.max(0,(s.delay||0)/speed)));if(t!==playToken)return;const el=find(s.selector);if(!el)continue;try{if(s.type==="click")el.click();else if(s.type==="keydown"||s.type==="keyup"){el.focus?.({preventScroll:true});el.dispatchEvent(new KeyboardEvent(s.type,{key:s.key,code:s.code,location:s.location||0,ctrlKey:!!s.ctrl,altKey:!!s.alt,shiftKey:!!s.shift,metaKey:!!s.meta,repeat:!!s.repeat,bubbles:true,cancelable:true,composed:true}))}else if(s.type==="input")setState(el,s.state)}catch(e){}}}badgeText("Reprodução concluída");send({type:"PLAY_DONE"})}function message(e){if(e.source!==parent||!e.data||e.data.app!==APP)return;const m=e.data;if(m.type==="START_RECORD"){playToken++;steps=[];last=performance.now();recording=true;picking=false;badgeText("A gravar…");send({type:"RECORDING",count:0})}else if(m.type==="STOP_RECORD"){recording=false;badgeText("Gravação guardada");send({type:"RECORDING_STOPPED",steps})}else if(m.type==="PICK"){recording=false;picking=true;badgeText("Clica num elemento…")}else if(m.type==="PLAY"){play(m.steps||[],Number(m.speed)||1,m.repeats==="inf"?100:Number(m.repeats)||1);badgeText("A reproduzir…")}else if(m.type==="CLICKERS"){recording=false;picking=false;const t=++playToken;(async()=>{for(let r=0;r<(Number(m.repeats)||1);r++){for(const c of (m.items||[])){await new Promise(ok=>setTimeout(ok,Math.max(0,Number(c.delay)||0)));if(t!==playToken)return;find(c.selector)?.click()}}badgeText("Clickers concluídos");send({type:"PLAY_DONE"})})()}else if(m.type==="STOP"){recording=false;picking=false;playToken++;badgeText("Parado")}}addBadge();document.addEventListener("click",click,true);document.addEventListener("keydown",key,true);document.addEventListener("keyup",key,true);document.addEventListener("input",input,true);window.addEventListener("message",message);window[FLAG]=true;send({type:"AGENT_READY",title:document.title,url:location.href})})();`;
+const bookmarklet = "javascript:" + encodeURIComponent(agentCode);
+const $=id=>document.getElementById(id);
+let target=null,connected=false,recording=false,steps=[],clickers=[],picked=null,runActive=false;
+function setStatus(a,b){$("runstatus").textContent=a;$("runinfo").textContent=b;$("count").textContent=steps.length+" ações";}
+function setConnected(ok,title,detail){connected=ok;$("led").classList.toggle("on",ok);$("connection").textContent=title;$("detail").textContent=detail;update()}
+function post(type,data={}){if(target&&!target.closed){target.postMessage({app:"ClickFlow",type,...data},"*")}else{setConnected(false,"Segunda aba desligada","Abre novamente o site pelo botão.")}}
+function update(){ $("count").textContent=steps.length+" ações";$("play").disabled=!connected||!steps.length||recording;$("stop").disabled=!recording&&!runActive;$("record").disabled=!connected||recording;$("pick").disabled=!connected;$("run-clickers").disabled=!connected||!clickers.length;$("clear-clickers").disabled=!clickers.length;$("clear").disabled=!steps.length&&!recording;renderSteps()}
+function renderSteps(){const box=$("steps");box.innerHTML="";if(!steps.length){box.innerHTML='<div class="empty">Liga a segunda aba e carrega em Gravar para começar.</div>';return;}steps.forEach((s,i)=>{const d=document.createElement("div");d.className="step";const n=document.createElement("span");n.className="num";n.textContent=String(i+1).padStart(2,"0");const desc=document.createElement("span");desc.className="desc";desc.textContent=s.type==="click"?"Clique · "+s.selector:s.type==="keydown"?"Tecla pressionada · "+s.key:s.type==="keyup"?"Tecla solta · "+s.key:s.type==="input"?"Texto/campo atualizado":s.type;const delay=document.createElement("span");delay.className="delay";delay.textContent=Math.round(s.delay||0)+" ms";d.append(n,desc,delay);box.append(d)})}
+function renderClickers(){const box=$("clickers");box.innerHTML="";if(!clickers.length){box.innerHTML='<div class="empty">Ainda não adicionaste clickers.</div>';update();return;}clickers.forEach((c,i)=>{const d=document.createElement("div");d.className="clicker";const t=document.createElement("strong");t.textContent=(i+1)+". "+c.label;const sel=document.createElement("small");sel.textContent=c.selector;const ms=document.createElement("input");ms.type="number";ms.min="0";ms.value=c.delay;ms.title="Intervalo em milissegundos";ms.addEventListener("change",()=>c.delay=Math.max(0,Number(ms.value)||0));const del=document.createElement("button");del.className="ghost tiny";del.textContent="×";del.addEventListener("click",()=>{clickers.splice(i,1);renderClickers()});d.append(t,sel,ms,del);box.append(d)});update()}
+$("bookmarklet").value=bookmarklet;
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(bookmarklet);$("copy").textContent="Código copiado ✓"}catch(e){$("bookmarklet").focus();$("bookmarklet").select();$("copy").textContent="Seleciona e copia o código"}});
+$("open").addEventListener("click",()=>{let u;try{u=new URL($("url").value.trim());if(!["http:","https:"].includes(u.protocol))throw 0}catch(e){$("detail").textContent="Introduz um URL válido com https:// ou http://.";return;}if(target&&!target.closed)target.close();target=window.open(u.href,"clickflow_target");if(!target){$("detail").textContent="O navegador bloqueou a nova aba. Permite pop-ups e tenta de novo.";return;}setConnected(false,"À espera de ligação","Na segunda aba, ativa o favorito ClickFlow.");setStatus("À espera da ligação","Ativa o favorito ClickFlow na segunda aba.")});
+$("record").addEventListener("click",()=>{steps=[];recording=true;post("START_RECORD");setStatus("A gravar…","Usa o rato e o teclado na segunda aba.");update()});
+$("stop").addEventListener("click",()=>{post("STOP_RECORD");post("STOP");recording=false;runActive=false;setStatus("Parado",steps.length+" ações guardadas.");update()});
+$("play").addEventListener("click",()=>{post("PLAY",{steps,speed:Number($("speed").value),repeats:$("repeat").value});runActive=true;setStatus("A reproduzir…","A sequência está a correr na segunda aba.");update()});
+$("clear").addEventListener("click",()=>{steps=[];recording=false;post("STOP");setStatus("Gravação limpa","0 ações guardadas.");update()});
+$("pick").addEventListener("click",()=>{picked=null;post("PICK");setStatus("Escolhe um elemento","Clica no botão pretendido na segunda aba.")});
+$("addclicker").addEventListener("click",()=>{const sel=picked?.selector||$("selector").value.trim();if(!sel){setStatus("Falta o elemento","Escolhe um elemento na segunda aba ou escreve um seletor CSS.");return;}clickers.push({selector:sel,label:$("label").value.trim()||picked?.label||sel,delay:Math.max(0,Number($("delay").value)||0)});picked=null;$("selector").value="";$("label").value="";renderClickers();setStatus("Clicker adicionado","Podes adicionar mais ou executar a lista.")});
+$("run-clickers").addEventListener("click",()=>{post("CLICKERS",{items:clickers,repeats:$("repeat").value==="inf"?100:Number($("repeat").value)});runActive=true;setStatus("A executar clickers…","A lista está a ser executada na segunda aba.");update()});
+$("clear-clickers").addEventListener("click",()=>{clickers=[];renderClickers()});
+window.addEventListener("message",e=>{if(!target||e.source!==target||!e.data||e.data.app!=="ClickFlow")return;const m=e.data;if(m.type==="AGENT_READY"){setConnected(true,"Segunda aba ligada",m.title||m.url||"ClickFlow ativo no site.");setStatus("Ligado à segunda aba","Podes gravar ou escolher elementos.");}else if(m.type==="STEP"){steps.push(m.step);setStatus("A gravar…",m.count+" ações capturadas na segunda aba.");update()}else if(m.type==="RECORDING"){recording=true;update()}else if(m.type==="RECORDING_STOPPED"){recording=false;steps=m.steps||steps;setStatus("Gravação guardada",steps.length+" ações capturadas.");update()}else if(m.type==="PICKED"){picked={selector:m.selector,label:m.label};$("selector").value=m.selector;$("label").value=m.label;setStatus("Elemento selecionado",m.label+" — carrega em Adicionar.")}else if(m.type==="PLAY_DONE"){runActive=false;setStatus("Execução terminada","A segunda aba concluiu a sequência.");update()}});
+window.addEventListener("beforeunload",()=>{try{post("STOP")}catch(e){}});
+update();
+})();
+</script>
+</body>
+</html>
