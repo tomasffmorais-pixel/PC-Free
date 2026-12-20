@@ -57,7 +57,7 @@ var host=document.createElement("div");
 host.id=PANEL_ID;
 var ui=host.attachShadow({mode:"open"});
 var uiStyle=document.createElement("style");
-uiStyle.textContent=":host{all:initial}.panel{position:fixed;z-index:2147483647;right:14px;bottom:14px;width:280px;max-width:calc(100vw - 28px);background:#142238;color:#f5f7fc;border:1px solid #647b9b;border-radius:14px;padding:12px;box-shadow:0 8px 30px #000b;font:12px/1.45 system-ui,sans-serif}.head{font-size:14px;font-weight:850;margin-bottom:7px}.desc{color:#c3d0e2;margin-bottom:8px}.status{color:#b4eccf;min-height:30px}.count{color:#9eafc8;font-size:11px;margin:5px 0 9px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}button{border:1px solid #7186a4;border-radius:8px;background:#2c4160;color:white;padding:9px 5px;font:750 10px system-ui;cursor:pointer}button.wide{grid-column:1/-1;background:#49303a;border-color:#906071}.error{white-space:pre-wrap;overflow-wrap:anywhere;color:#ffe7eb;background:#3b2029;border:1px solid #a85b68;border-radius:9px;padding:9px;margin:8px 0;font-size:10px;max-height:180px;overflow:auto}.error[hidden]{display:none}.foot{color:#93a5bf;font-size:9px;margin-top:8px}";
+uiStyle.textContent=":host{all:initial}.panel{position:fixed;z-index:2147483647;right:14px;bottom:14px;width:280px;max-width:calc(100vw - 28px);background:#142238;color:#f5f7fc;border:1px solid #647b9b;border-radius:14px;padding:12px;box-shadow:0 8px 30px #000b;font:12px/1.45 system-ui,sans-serif}.head{font-size:14px;font-weight:850;margin-bottom:7px}.desc{color:#c3d0e2;margin-bottom:8px}.status{color:#b4eccf;min-height:30px}.count{color:#9eafc8;font-size:11px;margin:5px 0 9px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}button{border:1px solid #7186a4;border-radius:8px;background:#2c4160;color:white;padding:9px 5px;font:750 10px system-ui;cursor:pointer}button.wide{grid-column:1/-1;background:#49303a;border-color:#906071}.error{white-space:pre-wrap;overflow-wrap:anywhere;color:#ffe7eb;background:#3b2029;border:1px solid #a85b68;border-radius:9px;padding:9px;margin:8px 0;font-size:10px;max-height:180px;overflow:auto}.error[hidden]{display:none}.foot{color:#93a5bf;font-size:9px;margin-top:8px}.restoreTab{position:fixed;z-index:2147483647;right:14px;bottom:14px;border:1px solid #7186a4;border-radius:999px;background:#142238;color:#fff;padding:11px 15px;box-shadow:0 8px 30px #000b;font:800 12px system-ui;cursor:pointer}.restoreTab[hidden]{display:none}.panel[hidden]{display:none!important}";
 ui.appendChild(uiStyle);
 var panel=document.createElement("div");panel.className="panel";
 var head=document.createElement("div");head.className="head";head.textContent="🧠 PAGESHIELD INSIGHT";
@@ -72,12 +72,18 @@ var scanButton=makeButton("scan","ANALISAR",false);
 var pauseButton=makeButton("pause","PAUSAR / RESTAURAR",false);
 var autoSkipButton=makeButton("auto","IGNORAR / ACELERAR: LIGADO",true);
 var clearErrorButton=makeButton("clearerror","LIMPAR DIAGNÓSTICO",true);
+var minimizeButton=makeButton("minimize","ESCONDER PAINEL",true);
 var closeButton=makeButton("close","FECHAR E RESTAURAR",true);
-actions.appendChild(scanButton);actions.appendChild(pauseButton);actions.appendChild(autoSkipButton);actions.appendChild(clearErrorButton);actions.appendChild(closeButton);
+actions.appendChild(scanButton);actions.appendChild(pauseButton);actions.appendChild(autoSkipButton);actions.appendChild(clearErrorButton);actions.appendChild(minimizeButton);actions.appendChild(closeButton);
 var foot=document.createElement("div");foot.className="foot";foot.textContent="Filtro visual · tenta ignorar e acelerar anúncios que o leitor identifica";
 panel.appendChild(head);panel.appendChild(desc);panel.appendChild(statusNode);panel.appendChild(errorNode);panel.appendChild(countRow);panel.appendChild(actions);panel.appendChild(foot);ui.appendChild(panel);
+var restoreTab=document.createElement("button");restoreTab.className="restoreTab";restoreTab.textContent="🛡️ PageShield";restoreTab.hidden=true;ui.appendChild(restoreTab);
 (document.documentElement||document.body).appendChild(host);
-var status=ui.querySelector(".status"),count=ui.querySelector("#count"),pause=ui.querySelector("#pause"),autoButton=ui.querySelector("#auto");
+var status=ui.querySelector(".status"),count=ui.querySelector("#count"),pause=ui.querySelector("#pause"),autoButton=ui.querySelector("#auto"),minimize=ui.querySelector("#minimize");
+function hidePanel(){panel.hidden=true;restoreTab.hidden=false;}
+function showPanel(){panel.hidden=false;restoreTab.hidden=true;}
+minimize.addEventListener("click",hidePanel);
+restoreTab.addEventListener("click",showPanel);
 var active=true,observer=null,timer=0,total=0,autoSkip=true,skipTimer=0,lastSkipAt=0,skipCount=0;
 var knownErrors=new Set();
 function errorReason(name,message,where){
