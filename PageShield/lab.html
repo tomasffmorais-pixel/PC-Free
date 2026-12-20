@@ -57,12 +57,13 @@ var host=document.createElement("div");
 host.id=PANEL_ID;
 var ui=host.attachShadow({mode:"open"});
 var uiStyle=document.createElement("style");
-uiStyle.textContent=":host{all:initial}.panel{position:fixed;z-index:2147483647;right:14px;bottom:14px;width:280px;max-width:calc(100vw - 28px);background:#142238;color:#f5f7fc;border:1px solid #647b9b;border-radius:14px;padding:12px;box-shadow:0 8px 30px #000b;font:12px/1.45 system-ui,sans-serif}.head{font-size:14px;font-weight:850;margin-bottom:7px}.desc{color:#c3d0e2;margin-bottom:8px}.status{color:#b4eccf;min-height:30px}.count{color:#9eafc8;font-size:11px;margin:5px 0 9px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}button{border:1px solid #7186a4;border-radius:8px;background:#2c4160;color:white;padding:9px 5px;font:750 10px system-ui;cursor:pointer}button.wide{grid-column:1/-1;background:#49303a;border-color:#906071}.foot{color:#93a5bf;font-size:9px;margin-top:8px}";
+uiStyle.textContent=":host{all:initial}.panel{position:fixed;z-index:2147483647;right:14px;bottom:14px;width:280px;max-width:calc(100vw - 28px);background:#142238;color:#f5f7fc;border:1px solid #647b9b;border-radius:14px;padding:12px;box-shadow:0 8px 30px #000b;font:12px/1.45 system-ui,sans-serif}.head{font-size:14px;font-weight:850;margin-bottom:7px}.desc{color:#c3d0e2;margin-bottom:8px}.status{color:#b4eccf;min-height:30px}.count{color:#9eafc8;font-size:11px;margin:5px 0 9px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}button{border:1px solid #7186a4;border-radius:8px;background:#2c4160;color:white;padding:9px 5px;font:750 10px system-ui;cursor:pointer}button.wide{grid-column:1/-1;background:#49303a;border-color:#906071}.error{white-space:pre-wrap;overflow-wrap:anywhere;color:#ffe7eb;background:#3b2029;border:1px solid #a85b68;border-radius:9px;padding:9px;margin:8px 0;font-size:10px;max-height:180px;overflow:auto}.error[hidden]{display:none}.foot{color:#93a5bf;font-size:9px;margin-top:8px}";
 ui.appendChild(uiStyle);
 var panel=document.createElement("div");panel.className="panel";
 var head=document.createElement("div");head.className="head";head.textContent="🧠 PAGESHIELD INSIGHT";
 var desc=document.createElement("div");desc.className="desc";desc.textContent="Triangulação experimental de anúncios";
 var statusNode=document.createElement("div");statusNode.className="status";statusNode.setAttribute("role","status");statusNode.textContent="A preparar análise…";
+var errorNode=document.createElement("div");errorNode.className="error";errorNode.setAttribute("role","alert");errorNode.setAttribute("aria-live","assertive");errorNode.hidden=true;
 var countRow=document.createElement("div");countRow.className="count";countRow.appendChild(document.createTextNode("Blocos ocultados: "));
 var countNode=document.createElement("b");countNode.id="count";countNode.textContent="0";countRow.appendChild(countNode);
 var actions=document.createElement("div");actions.className="actions";
@@ -73,10 +74,33 @@ var autoSkipButton=makeButton("auto","AUTO-IGNORAR: LIGADO",true);
 var closeButton=makeButton("close","FECHAR E RESTAURAR",true);
 actions.appendChild(scanButton);actions.appendChild(pauseButton);actions.appendChild(autoSkipButton);actions.appendChild(closeButton);
 var foot=document.createElement("div");foot.className="foot";foot.textContent="Filtro visual local · não bloqueia pedidos nem anúncios em vídeo";
-panel.appendChild(head);panel.appendChild(desc);panel.appendChild(statusNode);panel.appendChild(countRow);panel.appendChild(actions);panel.appendChild(foot);ui.appendChild(panel);
+panel.appendChild(head);panel.appendChild(desc);panel.appendChild(statusNode);panel.appendChild(errorNode);panel.appendChild(countRow);panel.appendChild(actions);panel.appendChild(foot);ui.appendChild(panel);
 (document.documentElement||document.body).appendChild(host);
 var status=ui.querySelector(".status"),count=ui.querySelector("#count"),pause=ui.querySelector("#pause"),autoButton=ui.querySelector("#auto");
 var active=true,observer=null,timer=0,total=0,autoSkip=true,skipTimer=0,lastSkipAt=0,skipCount=0;
+var knownErrors=new Set();
+function errorReason(name,message,where){
+var all=(name+" "+message).toLowerCase();
+if(/trustedhtml|trusted types/.test(all))return "O site exige TrustedHTML e rejeitou uma inserção de HTML. O painel já evita innerHTML; pode existir outra operação bloqueada pela política de segurança.";
+if(/content security policy|\\bcsp\\b|securityerror|refused to|blocked by/.test(all))return "A política de segurança do site ou do navegador bloqueou esta operação. O favorito não pode alterar essa política.";
+if(/notallowederror|permission denied|clipboard|user activation/.test(all))return "O navegador não concedeu a permissão necessária para esta ação. Algumas ações só funcionam após um clique direto do utilizador.";
+if(/syntaxerror|failed to execute 'queryselector|not a valid selector|is not a valid selector/.test(all))return "Um seletor CSS não é aceite por esta versão do Chrome ou pelo DOM do site. O elemento correspondente foi ignorado.";
+if(/typeerror|cannot read properties|undefined|null/.test(all))return "O YouTube mudou a estrutura da página ou um elemento ainda não foi criado quando o filtro tentou analisá-lo.";
+if(/quotaexceeded|out of memory|allocation failed/.test(all))return "O navegador ficou sem recursos disponíveis para concluir a análise. Fecha separadores que não estejas a usar e tenta novamente.";
+if(/aborterror|networkerror|failed to fetch/.test(all))return "Uma operação foi interrompida ou o recurso deixou de estar disponível enquanto a página mudava.";
+return "Ocorreu uma falha durante "+where+". A mensagem técnica acima identifica a operação; o filtro parou essa parte para evitar afetar o resto da página.";
+}
+function reportError(where,err){
+var name=err&&err.name?String(err.name):"Error";
+var message=err&&err.message?String(err.message):String(err||"Erro sem mensagem");
+var key=where+"|"+name+"|"+message;
+if(knownErrors.has(key))return;
+knownErrors.add(key);
+errorNode.hidden=false;
+errorNode.textContent="ERRO DETETADO\\nOnde: "+where+"\\nTipo: "+name+"\\nMensagem: "+message+"\\nCausa provável: "+errorReason(name,message,where);
+status.textContent="O PageShield encontrou um erro. Consulta o diagnóstico no painel.";
+}
+function clearError(){knownErrors.clear();errorNode.textContent="";errorNode.hidden=true;}
 var adWords=/(^|[\s_-])(ad|ads|advert|advertisement|sponsor|sponsored|promoted)([\s_-]|$)/i;
 var labelWords=/\b(advertisement|sponsored|sponsor|promoted|publicidade|publicitário|publicitaria|anúncio|anuncio|patrocinado|patrocinada|conteúdo patrocinado)\b/i;
 var networks=/(doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google|taboola\.com|outbrain\.com|criteo\.com|adnxs\.com|pubmatic\.com|rubiconproject\.com|amazon-adsystem\.com|smartadserver\.com|adform\.net)/i;
@@ -141,7 +165,8 @@ var closeOverlaySelectors=[
 ".ytp-ad-overlay-close-button",".ytp-ad-information-close-button",
 "button[aria-label*='Close ad' i]","button[aria-label*='Fechar anúncio' i]"
 ];
-function autoSkipAd(){
+function autoSkipAd(){try{autoSkipAdInternal();}catch(e){reportError("procurar ou acionar o botão para ignorar anúncio",e);}}
+function autoSkipAdInternal(){
 if(!isYouTube||!active||!autoSkip)return;
 if(Date.now()-lastSkipAt<1300)return;
 var clicked=false;
@@ -210,6 +235,8 @@ if(score<5||signals<2)return null;
 return {el:el,score:score,area:rect.width*rect.height};
 }
 function scan(){
+try{scanInternal();}catch(e){reportError("analisar anúncios e elementos da página",e);}}
+function scanInternal(){
 if(!active)return;
 var found=[],allRoots=roots(),matched=new Set();
 if(isYouTube){
@@ -260,23 +287,23 @@ count.textContent="0";
 function start(){
 active=true;pause.textContent="PAUSAR / RESTAURAR";
 if(observer)observer.disconnect();
-observer=new MutationObserver(function(){if(!active)return;clearTimeout(timer);timer=setTimeout(scan,350);});
+observer=new MutationObserver(function(){if(!active)return;try{clearTimeout(timer);timer=setTimeout(scan,350);}catch(e){reportError("observar alterações dinâmicas da página",e);}});
 observer.observe(document.documentElement,{childList:true,subtree:true});
 if(skipTimer)clearInterval(skipTimer);skipTimer=setInterval(autoSkipAd,650);
 scan();
 }
-function onYouTubeNavigation(){if(active){clearTimeout(timer);timer=setTimeout(scan,500);}}
+function onYouTubeNavigation(){if(active){try{clearTimeout(timer);timer=setTimeout(scan,500);}catch(e){reportError("acompanhar navegação interna do YouTube",e);}}}
 function stop(){active=false;restore();if(observer)observer.disconnect();if(skipTimer)clearInterval(skipTimer);skipTimer=0;style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
 host.__psStop=stop;
-ui.querySelector("#scan").addEventListener("click",scan);
-pause.addEventListener("click",function(){if(active){active=false;restore();if(skipTimer)clearInterval(skipTimer);skipTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}});
-autoButton.addEventListener("click",function(){autoSkip=!autoSkip;autoButton.textContent="AUTO-IGNORAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará acionar apenas botões explícitos para ignorar anúncios.":"Auto-ignorar desligado.";});
-ui.querySelector("#close").addEventListener("click",function(){stop();host.remove();});
+ui.querySelector("#scan").addEventListener("click",function(){try{clearError();scan();}catch(e){reportError("botão Analisar",e);}});
+pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();if(skipTimer)clearInterval(skipTimer);skipTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
+autoButton.addEventListener("click",function(){try{autoSkip=!autoSkip;autoButton.textContent="AUTO-IGNORAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará acionar apenas botões explícitos para ignorar anúncios.":"Auto-ignorar desligado.";}catch(e){reportError("alternar auto-ignorar anúncios",e);}});
+ui.querySelector("#close").addEventListener("click",function(){try{stop();host.remove();}catch(e){reportError("fechar o painel e restaurar elementos",e);}});
 if(isYouTube)document.addEventListener("yt-navigate-finish",onYouTubeNavigation);
 start();
 }
 var payload="("+pageShieldInsight.toString()+")()";
-var code="javascript:(function(){try{"+payload+"}catch(e){alert('PageShield Insight: '+(e&&e.message?e.message:e));}})()";
+var code="javascript:(function(){try{"+payload+"}catch(e){var n=e&&e.name?e.name:'Error',m=e&&e.message?e.message:String(e),a=(n+' '+m).toLowerCase(),r=/trustedhtml|trusted types/.test(a)?'A política Trusted Types recusou a inserção de HTML.':/securityerror|content security policy|\\bcsp\\b|blocked by/.test(a)?'A política de segurança do site bloqueou esta operação.':/notallowederror|permission denied/.test(a)?'O navegador não concedeu a permissão necessária.':/syntaxerror|queryselector/.test(a)?'Um seletor ou trecho de JavaScript não é compatível.':'Falha ao iniciar o filtro; a mensagem técnica indica a operação que falhou.';alert('PAGESHIELD INSIGHT — ERRO AO INICIAR\\nTipo: '+n+'\\nMensagem: '+m+'\\nCausa provável: '+r);}})()";
 var field=document.getElementById("code");
 field.value=code;
 document.getElementById("copy").addEventListener("click",async function(){
