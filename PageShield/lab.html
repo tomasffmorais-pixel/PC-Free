@@ -71,8 +71,9 @@ function makeButton(id,label,wide){var b=document.createElement("button");b.id=i
 var scanButton=makeButton("scan","ANALISAR",false);
 var pauseButton=makeButton("pause","PAUSAR / RESTAURAR",false);
 var autoSkipButton=makeButton("auto","AUTO-IGNORAR: LIGADO",true);
+var clearErrorButton=makeButton("clearerror","LIMPAR DIAGNÓSTICO",true);
 var closeButton=makeButton("close","FECHAR E RESTAURAR",true);
-actions.appendChild(scanButton);actions.appendChild(pauseButton);actions.appendChild(autoSkipButton);actions.appendChild(closeButton);
+actions.appendChild(scanButton);actions.appendChild(pauseButton);actions.appendChild(autoSkipButton);actions.appendChild(clearErrorButton);actions.appendChild(closeButton);
 var foot=document.createElement("div");foot.className="foot";foot.textContent="Filtro visual local · não bloqueia pedidos nem anúncios em vídeo";
 panel.appendChild(head);panel.appendChild(desc);panel.appendChild(statusNode);panel.appendChild(errorNode);panel.appendChild(countRow);panel.appendChild(actions);panel.appendChild(foot);ui.appendChild(panel);
 (document.documentElement||document.body).appendChild(host);
@@ -82,7 +83,7 @@ var knownErrors=new Set();
 function errorReason(name,message,where){
 var all=(name+" "+message).toLowerCase();
 if(/trustedhtml|trusted types/.test(all))return "O site exige TrustedHTML e rejeitou uma inserção de HTML. O painel já evita innerHTML; pode existir outra operação bloqueada pela política de segurança.";
-if(/content security policy|\\bcsp\\b|securityerror|refused to|blocked by/.test(all))return "A política de segurança do site ou do navegador bloqueou esta operação. O favorito não pode alterar essa política.";
+if(/content security policy|\bcsp\b|securityerror|refused to|blocked by/.test(all))return "A política de segurança do site ou do navegador bloqueou esta operação. O favorito não pode alterar essa política.";
 if(/notallowederror|permission denied|clipboard|user activation/.test(all))return "O navegador não concedeu a permissão necessária para esta ação. Algumas ações só funcionam após um clique direto do utilizador.";
 if(/syntaxerror|failed to execute 'queryselector|not a valid selector|is not a valid selector/.test(all))return "Um seletor CSS não é aceite por esta versão do Chrome ou pelo DOM do site. O elemento correspondente foi ignorado.";
 if(/typeerror|cannot read properties|undefined|null/.test(all))return "O YouTube mudou a estrutura da página ou um elemento ainda não foi criado quando o filtro tentou analisá-lo.";
@@ -97,7 +98,7 @@ var key=where+"|"+name+"|"+message;
 if(knownErrors.has(key))return;
 knownErrors.add(key);
 errorNode.hidden=false;
-errorNode.textContent="ERRO DETETADO\\nOnde: "+where+"\\nTipo: "+name+"\\nMensagem: "+message+"\\nCausa provável: "+errorReason(name,message,where);
+errorNode.textContent="ERRO DETETADO\nOnde: "+where+"\nTipo: "+name+"\nMensagem: "+message+"\nCausa provável: "+errorReason(name,message,where);
 status.textContent="O PageShield encontrou um erro. Consulta o diagnóstico no painel.";
 }
 function clearError(){knownErrors.clear();errorNode.textContent="";errorNode.hidden=true;}
@@ -137,7 +138,7 @@ function roots(){
 var out=[document],seen=new Set(),i=0;
 while(i<out.length&&out.length<40){
 var root=out[i++];if(seen.has(root))continue;seen.add(root);
-var nodes;try{nodes=root.querySelectorAll("*");}catch(e){continue;}
+var nodes;try{nodes=root.querySelectorAll("*");}catch(e){reportError("percorrer elementos da página",e);continue;}
 for(var j=0;j<Math.min(nodes.length,6500);j++){if(nodes[j].shadowRoot)out.push(nodes[j].shadowRoot);if(out.length>=40)break;}
 }
 return out;
@@ -172,17 +173,17 @@ if(Date.now()-lastSkipAt<1300)return;
 var clicked=false;
 roots().some(function(root){
 for(var si=0;si<skipSelectors.length;si++){
-var buttons=[];try{buttons=Array.from(root.querySelectorAll(skipSelectors[si]));}catch(e){}
+var buttons=[];try{buttons=Array.from(root.querySelectorAll(skipSelectors[si]));}catch(e){reportError("procurar botão para ignorar anúncio ("+skipSelectors[si]+")",e);}
 for(var bi=0;bi<buttons.length;bi++){
 var btn=buttons[bi];if(!visible(btn)||btn.disabled||btn.getAttribute("aria-disabled")==="true")continue;
 var cls=String(btn.className&&btn.className.baseVal||btn.className||"");
 var label=((btn.getAttribute("aria-label")||"")+" "+(btn.getAttribute("title")||"")+" "+(btn.innerText||btn.textContent||"")).trim();
 var knownClass=/ytp-(ad-)?skip-ad-button|ytp-ad-skip-button/i.test(cls);
 var hasSkip=/(skip|ignorar|saltar|pular)/i.test(label);
-var hasAd=/(^|\\s)(ad|ads|an[uú]ncio|an[uú]ncios|advertisement)(\\s|$)/i.test(label);
-var exactSkip=/^(skip|ignorar|saltar|pular)(\\s+(ad|ads|an[uú]ncio|an[uú]ncios|advertisement))?$/i.test(label);
+var hasAd=/(^|\s)(ad|ads|an[uú]ncio|an[uú]ncios|advertisement)(\s|$)/i.test(label);
+var exactSkip=/^(skip|ignorar|saltar|pular)(\s+(ad|ads|an[uú]ncio|an[uú]ncios|advertisement))?$/i.test(label);
 if(knownClass||(hasSkip&&(hasAd||exactSkip))){
-try{btn.click();lastSkipAt=Date.now();skipCount++;status.textContent="Botão para ignorar anúncio acionado ("+skipCount+").";clicked=true;return true;}catch(e){}
+try{btn.click();lastSkipAt=Date.now();skipCount++;status.textContent="Botão para ignorar anúncio acionado ("+skipCount+").";clicked=true;return true;}catch(e){reportError("acionar botão para ignorar anúncio",e);}
 }
 }
 }
@@ -249,7 +250,7 @@ if(!insidePanel(el)&&!el.hasAttribute(HIDE)&&visible(el)&&!matched.has(el)){
 matched.add(el);found.push({el:el,score:100,area:el.getBoundingClientRect().width*el.getBoundingClientRect().height});
 }
 });
-}catch(e){}
+}catch(e){reportError("seletor visual do YouTube: "+selector,e);}
 });
 });
 }
@@ -298,12 +299,13 @@ host.__psStop=stop;
 ui.querySelector("#scan").addEventListener("click",function(){try{clearError();scan();}catch(e){reportError("botão Analisar",e);}});
 pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();if(skipTimer)clearInterval(skipTimer);skipTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
 autoButton.addEventListener("click",function(){try{autoSkip=!autoSkip;autoButton.textContent="AUTO-IGNORAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará acionar apenas botões explícitos para ignorar anúncios.":"Auto-ignorar desligado.";}catch(e){reportError("alternar auto-ignorar anúncios",e);}});
+clearErrorButton.addEventListener("click",clearError);
 ui.querySelector("#close").addEventListener("click",function(){try{stop();host.remove();}catch(e){reportError("fechar o painel e restaurar elementos",e);}});
 if(isYouTube)document.addEventListener("yt-navigate-finish",onYouTubeNavigation);
 start();
 }
 var payload="("+pageShieldInsight.toString()+")()";
-var code="javascript:(function(){try{"+payload+"}catch(e){var n=e&&e.name?e.name:'Error',m=e&&e.message?e.message:String(e),a=(n+' '+m).toLowerCase(),r=/trustedhtml|trusted types/.test(a)?'A política Trusted Types recusou a inserção de HTML.':/securityerror|content security policy|\\bcsp\\b|blocked by/.test(a)?'A política de segurança do site bloqueou esta operação.':/notallowederror|permission denied/.test(a)?'O navegador não concedeu a permissão necessária.':/syntaxerror|queryselector/.test(a)?'Um seletor ou trecho de JavaScript não é compatível.':'Falha ao iniciar o filtro; a mensagem técnica indica a operação que falhou.';alert('PAGESHIELD INSIGHT — ERRO AO INICIAR\\nTipo: '+n+'\\nMensagem: '+m+'\\nCausa provável: '+r);}})()";
+var code="javascript:(function(){try{"+payload+"}catch(e){var n=e&&e.name?e.name:'Error',m=e&&e.message?e.message:String(e),a=(n+' '+m).toLowerCase(),r=/trustedhtml|trusted types/.test(a)?'A política Trusted Types recusou a inserção de HTML.':/securityerror|content security policy|\bcsp\b|blocked by/.test(a)?'A política de segurança do site bloqueou esta operação.':/notallowederror|permission denied/.test(a)?'O navegador não concedeu a permissão necessária.':/syntaxerror|queryselector/.test(a)?'Um seletor ou trecho de JavaScript não é compatível.':'Falha ao iniciar o filtro; a mensagem técnica indica a operação que falhou.';alert('PAGESHIELD INSIGHT — ERRO AO INICIAR\nTipo: '+n+'\nMensagem: '+m+'\nCausa provável: '+r);}})()";
 var field=document.getElementById("code");
 field.value=code;
 document.getElementById("copy").addEventListener("click",async function(){
