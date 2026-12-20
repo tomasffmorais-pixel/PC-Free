@@ -49,7 +49,8 @@ if(savedRaw){var parsedPrefs=JSON.parse(savedRaw);if(parsedPrefs&&typeof parsedP
 }catch(storageReadError){prefsStorageAvailable=false;}
 var active=rememberedPrefs?rememberedPrefs.enabled!==false:true;
 var autoSkip=rememberedPrefs?rememberedPrefs.autoSkip!==false:true;
-var panelWasHidden=!!(rememberedPrefs&&rememberedPrefs.panelHidden===true);
+var onYouTubeHost=/(^|\.)youtube\.com$/i.test(location.hostname);
+var panelWasHidden=!!(rememberedPrefs&&rememberedPrefs.panelHidden===true)&&!onYouTubeHost;
 function savePreferences(){
 try{
 window.localStorage.setItem(PREF_KEY,JSON.stringify({enabled:active,autoSkip:autoSkip,panelHidden:!!panel.hidden}));
@@ -57,7 +58,8 @@ prefsStorageAvailable=true;return true;
 }catch(storageWriteError){prefsStorageAvailable=false;return false;}
 }
 var old=document.getElementById(PANEL_ID);
-if(old){if(old.__psStop)old.__psStop();old.remove();return;}
+if(old){try{if(old.__psStop)old.__psStop();}catch(oldStopError){}old.remove();}
+// Re-running the bookmarklet refreshes/reopens the panel instead of toggling it off.
 var style=document.createElement("style");
 style.id=STYLE_ID;
 style.textContent="["+HIDE+"='1']{display:none!important;visibility:hidden!important;}";
@@ -121,7 +123,7 @@ var adWords=/(^|[\s_-])(ad|ads|advert|advertisement|sponsor|sponsored|promoted)(
 var labelWords=/\b(advertisement|sponsored|sponsor|promoted|publicidade|publicitário|publicitaria|anúncio|anuncio|patrocinado|patrocinada|conteúdo patrocinado)\b/i;
 var networks=/(doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google|taboola\.com|outbrain\.com|criteo\.com|adnxs\.com|pubmatic\.com|rubiconproject\.com|amazon-adsystem\.com|smartadserver\.com|adform\.net|adsystem\.com|adsrvr\.org|serving-sys\.com|casalemedia\.com|sharethrough\.com|openx\.net|33across\.com|media\.net|yieldmo\.com|lijit\.com|quantserve\.com|advertising\.com|bidswitch\.net|bidvertiser\.com|popads\.net|propellerads\.com|exoclick\.com|trafficjunky\.net|zedo\.com|adroll\.com|rlcdn\.com|mathtag\.com|contextweb\.com|indexww\.com|imrworldwide\.com)/i;
 var explicitSelectors=["ytd-display-ad-renderer","ytd-promoted-sparkles-web-renderer","ytd-ad-slot-renderer","ytd-in-feed-ad-layout-renderer","ytd-banner-promo-renderer","ytd-action-companion-ad-renderer","ytm-promoted-sparkles-web-renderer","[id='player-ads']","[id='masthead-ad']","[data-ad]","[data-ad-slot]","[data-ad-unit]","[data-advertisement]","[aria-label*='Sponsored' i]","[aria-label*='Patrocinado' i]"];
-var isYouTube=/(^|\.)youtube\.com$/i.test(location.hostname);
+var isYouTube=onYouTubeHost;
 var generalAdSelectors=[
 /* Identificadores explícitos de blocos publicitários */
 "ins.adsbygoogle","[data-ad-client]","[data-google-query-id]","[data-ad-slot]",
