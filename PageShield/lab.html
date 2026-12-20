@@ -28,6 +28,7 @@ footer{text-align:center;color:#8392a9;font-size:12px;margin:20px 0}
 <li>Abre <code>chrome://bookmarks/</code>, cria um favorito chamado <b>PageShield Insight</b> e cola o código no campo URL.</li>
 <li>Abre o site e carrega no favorito. O PageShield guarda as opções de filtro e auto-ignorar para esse site e recupera-as nas próximas execuções.</li>
 <li>Por segurança do Chrome, o favorito tem de ser clicado uma vez em cada nova visita; as preferências ficam memorizadas por site.</li>
+<li><b>IMPORTANTE: depois de cada atualização, gera e copia novamente o favorito e substitui o URL do favorito antigo.</b> O código guardado no Chrome não se atualiza sozinho quando o site é publicado.</li>
 </ol>
 <button id="copy" type="button">GERAR E COPIAR FAVORITO</button>
 <textarea id="code" readonly aria-label="Código do favorito"></textarea>
@@ -40,6 +41,7 @@ footer{text-align:center;color:#8392a9;font-size:12px;margin:20px 0}
 (function(){
 "use strict";
 function pageShieldInsight(){
+var PAGE_SHIELD_VERSION="18";
 "use strict";
 var PANEL_ID="__ps_insight_panel__",STYLE_ID="__ps_insight_style__",HIDE="data-ps-insight-hidden";
 var PREF_KEY="__ps_insight_preferences_v1__",rememberedPrefs=null,prefsStorageAvailable=true;
@@ -71,7 +73,7 @@ var uiStyle=document.createElement("style");
 uiStyle.textContent=":host{all:initial}.panel{position:fixed;z-index:2147483647;right:14px;bottom:14px;width:280px;max-width:calc(100vw - 28px);background:#142238;color:#f5f7fc;border:1px solid #647b9b;border-radius:14px;padding:12px;box-shadow:0 8px 30px #000b;font:12px/1.45 system-ui,sans-serif}.head{font-size:14px;font-weight:850;margin-bottom:7px}.desc{color:#c3d0e2;margin-bottom:8px}.status{color:#b4eccf;min-height:30px}.count{color:#9eafc8;font-size:11px;margin:5px 0 9px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}button{border:1px solid #7186a4;border-radius:8px;background:#2c4160;color:white;padding:9px 5px;font:750 10px system-ui;cursor:pointer}button.wide{grid-column:1/-1;background:#49303a;border-color:#906071}.error{white-space:pre-wrap;overflow-wrap:anywhere;color:#ffe7eb;background:#3b2029;border:1px solid #a85b68;border-radius:9px;padding:9px;margin:8px 0;font-size:10px;max-height:180px;overflow:auto}.error[hidden]{display:none}.foot{color:#93a5bf;font-size:9px;margin-top:8px}.restoreTab{position:fixed;z-index:2147483647;right:14px;bottom:14px;border:1px solid #7186a4;border-radius:999px;background:#142238;color:#fff;padding:11px 15px;box-shadow:0 8px 30px #000b;font:800 12px system-ui;cursor:pointer}.restoreTab[hidden]{display:none}.panel[hidden]{display:none!important}";
 ui.appendChild(uiStyle);
 var panel=document.createElement("div");panel.className="panel";
-var head=document.createElement("div");head.className="head";head.textContent="🧠 PAGESHIELD INSIGHT";
+var head=document.createElement("div");head.className="head";head.textContent="🧠 PAGESHIELD INSIGHT v"+PAGE_SHIELD_VERSION;
 var desc=document.createElement("div");desc.className="desc";desc.textContent="Filtro visual · preferências guardadas neste site";
 var statusNode=document.createElement("div");statusNode.className="status";statusNode.setAttribute("role","status");statusNode.textContent="A preparar análise…";
 var errorNode=document.createElement("div");errorNode.className="error";errorNode.setAttribute("role","alert");errorNode.setAttribute("aria-live","assertive");errorNode.hidden=true;
@@ -95,7 +97,7 @@ function hidePanel(){panel.hidden=true;restoreTab.hidden=false;savePreferences()
 function showPanel(){panel.hidden=false;restoreTab.hidden=true;savePreferences();}
 minimize.addEventListener("click",hidePanel);
 restoreTab.addEventListener("click",showPanel);
-var observer=null,timer=0,rescanTimer=0,total=0,skipTimer=0,lastSkipAt=0,skipCount=0;
+var observer=null,timer=0,initialScanTimer=0,rescanTimer=0,total=0,skipTimer=0,lastSkipAt=0,skipCount=0;
 var knownErrors=new Set();
 function errorReason(name,message,where){
 var all=(name+" "+message).toLowerCase();
@@ -499,12 +501,14 @@ savePreferences();
 if(observer)observer.disconnect();
 observer=new MutationObserver(function(){if(!active)return;try{clearTimeout(timer);timer=setTimeout(scan,350);}catch(e){reportError("observar alterações dinâmicas da página",e);}});
 observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["src","href","class","id","aria-label","data-ad","data-ad-slot","data-ad-unit","data-advertisement","data-testid"]});
-if(skipTimer)clearInterval(skipTimer);autoSkipAd();skipTimer=setInterval(autoSkipAd,350);
+if(skipTimer)clearInterval(skipTimer);skipTimer=setInterval(autoSkipAd,350);
 if(rescanTimer)clearInterval(rescanTimer);rescanTimer=setInterval(function(){if(active)scan();},3000);
-scan();
+// Give Chrome a paint opportunity before scanning YouTube's large, dynamic DOM.
+if(initialScanTimer)clearTimeout(initialScanTimer);
+initialScanTimer=setTimeout(function(){initialScanTimer=0;if(!active)return;autoSkipAd();scan();},120);
 }
 function onYouTubeNavigation(){if(active){try{clearTimeout(timer);timer=setTimeout(scan,500);}catch(e){reportError("acompanhar navegação interna do YouTube",e);}}}
-function stop(){active=false;savePreferences();restore();restoreAdPlayback();if(observer)observer.disconnect();if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
+function stop(){active=false;savePreferences();restore();restoreAdPlayback();if(observer)observer.disconnect();if(initialScanTimer)clearTimeout(initialScanTimer);initialScanTimer=0;if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
 host.__psStop=stop;
 ui.querySelector("#scan").addEventListener("click",function(){try{clearError();scan();}catch(e){reportError("botão Analisar",e);}});
 pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();restoreAdPlayback();if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}savePreferences();}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
@@ -521,7 +525,7 @@ var field=document.getElementById("code");
 field.value=code;
 document.getElementById("copy").addEventListener("click",async function(){
 var status=document.getElementById("status");
-try{await navigator.clipboard.writeText(code);status.textContent="Favorito copiado. Cola-o no URL de um novo marcador em chrome://bookmarks/.";}
+try{await navigator.clipboard.writeText(code);status.textContent="Favorito v18 copiado. Substitui o URL do favorito antigo em chrome://bookmarks/.";}
 catch(e){field.focus();field.select();status.textContent="A cópia automática foi bloqueada. O código está selecionado: copia-o manualmente.";}
 });
 })();
