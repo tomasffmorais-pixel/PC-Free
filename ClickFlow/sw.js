@@ -1,4 +1,4 @@
-const CACHE = "clickflow-shell-v2";
+const CACHE = "clickflow-shell-v3";
 const SHELL = [
   "./",
   "./index.html",
