@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>PageShield — Bloqueador de anúncios</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#101827;color:#f4f7fc;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:22px}
+main{width:min(100%,720px)}
+header{text-align:center;margin-bottom:24px}
+.logo{margin:0 auto 14px;width:62px;height:62px;display:grid;place-items:center;border-radius:20px;background:#263a55;font-size:30px}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:0 0 10px}
+.subtitle{margin:0 auto;color:#b9c6d9;max-width:570px}
+.card{background:#1b293d;border:1px solid #40516b;border-radius:18px;padding:24px;box-shadow:0 20px 60px #0005}
+.step{display:flex;gap:14px;align-items:flex-start;margin:15px 0}
+.num{flex:0 0 30px;height:30px;border-radius:50%;background:#344a68;display:grid;place-items:center;font-weight:800}
+.step p{margin:0;color:#dbe4f2}
+button{border:0;border-radius:12px;background:#6c63ea;color:#fff;padding:15px 18px;font:800 15px system-ui;cursor:pointer;width:100%;margin-top:16px}
+button:active{transform:translateY(1px)}
+textarea{display:block;width:100%;height:86px;margin-top:12px;background:#101827;color:#dbe4f2;border:1px solid #536985;border-radius:10px;padding:10px;font:11px/1.4 monospace;resize:vertical}
+#status{min-height:24px;color:#a6e8ca;font-size:13px;margin:9px 0 0}
+.note{margin-top:18px;padding:13px;border-radius:12px;background:#302b20;border:1px solid #685735;color:#f0dfbd;font-size:13px}
+footer{text-align:center;color:#8392a9;font-size:12px;margin-top:17px}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="logo">🛡️</div>
+ <h1>PageShield</h1>
+ <p class="subtitle">Bloqueador simples de anúncios para a página que tens aberta no Chrome.</p>
+</header>
+<section class="card">
+ <h2 style="margin:0 0 8px">Ativar na página atual</h2>
+ <div class="step"><span class="num">1</span><p>Carrega no botão abaixo para copiar o código do PageShield.</p></div>
+ <div class="step"><span class="num">2</span><p>Guarda-o num favorito do Chrome com o nome <b>PageShield</b>. Cola o código copiado no campo do endereço do favorito.</p></div>
+ <div class="step"><span class="num">3</span><p>Abre a página onde queres esconder anúncios e carrega no favorito <b>PageShield</b>.</p></div>
+ <button id="copy" type="button">COPIAR CÓDIGO DO PAGESHIELD</button>
+ <textarea id="code" readonly aria-label="Código do favorito"></textarea>
+ <p id="status" role="status">O código fica no campo acima, caso a cópia automática não funcione.</p>
+ <div class="note"><b>Nota:</b> o PageShield esconde anúncios que consiga identificar na página aberta. Não bloqueia todos os pedidos de publicidade antes de carregarem, nem controla outras abas. Alguns anúncios podem não ser detetados e alguns elementos identificados incorretamente podem ser escondidos.</div>
+</section>
+<footer>PageShield · ferramenta independente · não modifica o ClickFlow</footer>
+</main>
+<script>
+(function(){
+"use strict";
+const source = `(function(){
+  "use strict";
+  var HOST_ID="__pageshield_current_page__";
+  var previous=document.getElementById(HOST_ID);
+  if(previous){if(previous.__stop)previous.__stop();previous.remove();return;}
+  var STYLE_ID="__pageshield_hide_style__";
+  var style=document.createElement("style");
+  style.id=STYLE_ID;
+  style.textContent='[data-pageshield-hidden="1"]{display:none!important;visibility:hidden!important}';
+  (document.head||document.documentElement).appendChild(style);
+  var selectors=[
+    "[data-ad]","[data-ad-slot]","[data-ad-unit]",
+    "ins.adsbygoogle",".adsbygoogle",
+    '[id^="google_ads"]','[id*="google_ads"]',
+    '[class*="advertisement" i]','[id*="advertisement" i]',
+    '[class*="ad-container" i]','[id*="ad-container" i]',
+    '[class*="ad_slot" i]','[id*="ad_slot" i]',
+    '[class*="sponsored-content" i]','[id*="sponsored-content" i]',
+    'iframe[src*="doubleclick.net"]','iframe[src*="googlesyndication.com"]',
+    'iframe[src*="adservice.google"]','iframe[src*="amazon-adsystem.com"]',
+    'iframe[src*="adnxs.com"]','iframe[src*="taboola.com"]',
+    'iframe[src*="outbrain.com"]','iframe[src*="criteo.com"]'
+  ].join(",");
+  var host=document.createElement("div");
+  host.id=HOST_ID;
+  var shadow=host.attachShadow({mode:"open"});
+  shadow.innerHTML='<style>:host{all:initial}.box{position:fixed;z-index:2147483647;right:14px;bottom:14px;background:#142238;color:#f5f7fc;border:1px solid #536985;border-radius:12px;padding:10px 12px;box-shadow:0 8px 30px #0009;font:12px/1.4 system-ui,sans-serif;min-width:190px}.top{font-weight:800;margin-bottom:5px}.status{color:#c4d2e6;margin-bottom:8px}.actions{display:flex;gap:6px}button{border:1px solid #7186a4;border-radius:7px;background:#2c4160;color:white;padding:7px 9px;font:700 11px system-ui;cursor:pointer}</style><div class="box"><div class="top">🛡️ PAGESHIELD</div><div class="status" role="status">A analisar anúncios…</div><div class="actions"><button id="scan">ANALISAR</button><button id="off">DESLIGAR</button></div></div>';
+  (document.documentElement||document.body).appendChild(host);
+  var status=shadow.querySelector(".status");
+  var count=0,timer=0,stopped=false;
+  function scan(){
+    if(stopped)return;
+    var found=0;
+    try{
+      document.querySelectorAll(selectors).forEach(function(el){
+        if(el===host||host.contains(el)||el.closest("#"+HOST_ID))return;
+        if(el.hasAttribute("data-pageshield-hidden"))return;
+        el.setAttribute("data-pageshield-hidden","1");
+        found++;
+      });
+    }catch(e){}
+    count+=found;
+    status.textContent=count+" elemento(s) de anúncio ocultado(s) nesta página.";
+  }
+  var observer=new MutationObserver(function(){
+    if(stopped)return;
+    clearTimeout(timer);
+    timer=setTimeout(scan,180);
+  });
+  observer.observe(document.documentElement,{childList:true,subtree:true});
+  shadow.querySelector("#scan").addEventListener("click",scan);
+  function stop(){
+    stopped=true;
+    clearTimeout(timer);
+    observer.disconnect();
+    document.querySelectorAll('[data-pageshield-hidden="1"]').forEach(function(el){el.removeAttribute("data-pageshield-hidden");});
+    style.remove();
+  }
+  host.__stop=stop;
+  shadow.querySelector("#off").addEventListener("click",function(){
+    stop();
+    host.remove();
+  });
+  scan();
+})();`;
+const bookmarklet="javascript:"+encodeURIComponent(source);
+const field=document.getElementById("code");
+field.value=bookmarklet;
+document.getElementById("copy").addEventListener("click",async function(){
+  const status=document.getElementById("status");
+  try{
+    await navigator.clipboard.writeText(bookmarklet);
+    status.textContent="Código copiado. Agora cola-o no endereço de um favorito do Chrome.";
+  }catch(e){
+    field.focus();field.select();
+    status.textContent="A cópia automática foi bloqueada pelo navegador. O código está selecionado: copia-o manualmente.";
+  }
+});
+})();
+</script>
+</body>
+</html>
