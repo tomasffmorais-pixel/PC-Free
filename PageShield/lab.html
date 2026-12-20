@@ -196,7 +196,7 @@ if(isYouTube)document.addEventListener("yt-navigate-finish",onYouTubeNavigation)
 start();
 }
 var payload="("+pageShieldInsight.toString()+")()";
-var code="javascript:"+encodeURIComponent(payload);
+var code="javascript:(function(){try{"+payload+"}catch(e){alert('PageShield Insight: '+(e&&e.message?e.message:e));}})()";
 var field=document.getElementById("code");
 field.value=code;
 document.getElementById("copy").addEventListener("click",async function(){
