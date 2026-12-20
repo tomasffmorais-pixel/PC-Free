@@ -37,7 +37,7 @@ footer{text-align:center;color:#8392a9;font-size:12px;margin:20px 0}
 <button id="copy" type="button">GERAR E COPIAR FAVORITO</button>
 <textarea id="code" readonly aria-label="Código do favorito"></textarea>
 <p id="status" role="status">O código será mostrado aqui. Se a cópia automática falhar, copia-o manualmente.</p>
-<div class="notice"><b>O que tenta fazer:</b> esconder anúncios visuais, clicar em «Ignorar anúncio», fechar sobreposições e, quando o leitor do YouTube marca claramente um segmento como publicidade, tentar avançá-lo ou reproduzi-lo mais depressa. O resultado depende do tipo de anúncio e do que o leitor permite. Pode esconder conteúdo legítimo por engano; usa PAUSAR / RESTAURAR para repor os elementos.</div>
+<div class="notice"><b>Proteção ativa:</b> analisa a página e os elementos que aparecem depois do carregamento, oculta espaços publicitários identificados, fecha sobreposições publicitárias e tenta ignorar automaticamente anúncios com controlos de salto disponíveis. No YouTube, também tenta acelerar segmentos que o leitor identifica como publicidade. Usa PAUSAR / RESTAURAR para controlar o filtro.</div>
 </section>
 <footer>PageShield Insight · protótipo independente · não altera ClickFlow, VideoClean ou PageShield Pro</footer>
 </main>
@@ -84,7 +84,7 @@ function hidePanel(){panel.hidden=true;restoreTab.hidden=false;}
 function showPanel(){panel.hidden=false;restoreTab.hidden=true;}
 minimize.addEventListener("click",hidePanel);
 restoreTab.addEventListener("click",showPanel);
-var active=true,observer=null,timer=0,total=0,autoSkip=true,skipTimer=0,lastSkipAt=0,skipCount=0;
+var active=true,observer=null,timer=0,rescanTimer=0,total=0,autoSkip=true,skipTimer=0,lastSkipAt=0,skipCount=0;
 var knownErrors=new Set();
 function errorReason(name,message,where){
 var all=(name+" "+message).toLowerCase();
@@ -110,19 +110,20 @@ status.textContent="O PageShield encontrou um erro. Consulta o diagnóstico no p
 function clearError(){knownErrors.clear();errorNode.textContent="";errorNode.hidden=true;}
 var adWords=/(^|[\s_-])(ad|ads|advert|advertisement|sponsor|sponsored|promoted)([\s_-]|$)/i;
 var labelWords=/\b(advertisement|sponsored|sponsor|promoted|publicidade|publicitário|publicitaria|anúncio|anuncio|patrocinado|patrocinada|conteúdo patrocinado)\b/i;
-var networks=/(doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google|taboola\.com|outbrain\.com|criteo\.com|adnxs\.com|pubmatic\.com|rubiconproject\.com|amazon-adsystem\.com|smartadserver\.com|adform\.net|adsystem\.com|adsrvr\.org|serving-sys\.com|casalemedia\.com|sharethrough\.com|openx\.net|33across\.com|media\.net|yieldmo\.com|lijit\.com|quantserve\.com)/i;
+var networks=/(doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google|taboola\.com|outbrain\.com|criteo\.com|adnxs\.com|pubmatic\.com|rubiconproject\.com|amazon-adsystem\.com|smartadserver\.com|adform\.net|adsystem\.com|adsrvr\.org|serving-sys\.com|casalemedia\.com|sharethrough\.com|openx\.net|33across\.com|media\.net|yieldmo\.com|lijit\.com|quantserve\.com|advertising\.com|bidswitch\.net|bidvertiser\.com|popads\.net|propellerads\.com|exoclick\.com|trafficjunky\.net|zedo\.com|adroll\.com|rlcdn\.com|mathtag\.com|contextweb\.com|indexww\.com|imrworldwide\.com)/i;
 var explicitSelectors=["ytd-display-ad-renderer","ytd-promoted-sparkles-web-renderer","ytd-ad-slot-renderer","ytd-in-feed-ad-layout-renderer","ytd-banner-promo-renderer","ytd-action-companion-ad-renderer","ytm-promoted-sparkles-web-renderer","[id='player-ads']","[id='masthead-ad']","[data-ad]","[data-ad-slot]","[data-ad-unit]","[data-advertisement]","[aria-label*='Sponsored' i]","[aria-label*='Patrocinado' i]"];
 var isYouTube=/(^|\.)youtube\.com$/i.test(location.hostname);
 var generalAdSelectors=[
+/* Identificadores explícitos de blocos publicitários */
 "ins.adsbygoogle","[data-ad-client]","[data-google-query-id]","[data-ad-slot]",
 "[data-ad-unit]","[data-advertisement]","[data-ad-container]",
-".adsbygoogle",".ad-container",".ad-wrapper",".ad-banner",".ad-slot",
-".advertisement",".advertising",".sponsored-content",".sponsored-post",
+".adsbygoogle",".advertisement",".sponsored-content",".sponsored-post",
 ".promoted-content",".promoted-post",".promoted-listing",
 "[aria-label='Advertisement']","[aria-label='Sponsored']",
 "[aria-label='Promoted']","[data-testid*='promoted' i]",
-"[data-testid*='sponsored' i]","[data-testid*='ad-' i]",
-".video-ad-container",".player-ad-overlay",".ad-overlay",
+"[data-testid*='sponsored' i]",
+/* Contentores reconhecidos de publicidade em leitores */
+".video-ad-container",".player-ad-overlay",
 ".ima-ad-container",".ima-ads-container",".jwplayer .jw-ad"
 ];
 var ytSelectors=[
@@ -301,6 +302,7 @@ var attrs="";
 var explicit=labelWords.test((el.getAttribute("aria-label")||"")+" "+(el.innerText||"").trim().slice(0,150));
 var metadata=adWords.test(attrs)||explicitSelectors.some(function(s){try{return el.matches(s);}catch(e){return false;}});
 var network=hasNetwork(el);
+if(tag==="IFRAME"&&network)return {el:el,score:100,area:rect.width*rect.height};
 var ratio=rect.width/Math.max(1,rect.height);
 var position=getComputedStyle(el).position;
 var geometry=(position==="fixed"||position==="sticky"||(rect.width>=260&&rect.height>=50&&rect.height<=420&&ratio>=1.55&&ratio<=8&&rect.width*rect.height>14000));
@@ -374,8 +376,9 @@ function start(){
 active=true;pause.textContent="PAUSAR / RESTAURAR";
 if(observer)observer.disconnect();
 observer=new MutationObserver(function(){if(!active)return;try{clearTimeout(timer);timer=setTimeout(scan,350);}catch(e){reportError("observar alterações dinâmicas da página",e);}});
-observer.observe(document.documentElement,{childList:true,subtree:true});
+observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["src","href","class","id","aria-label","data-ad","data-ad-slot","data-ad-unit","data-advertisement","data-testid"]});
 if(skipTimer)clearInterval(skipTimer);skipTimer=setInterval(autoSkipAd,650);
+if(rescanTimer)clearInterval(rescanTimer);rescanTimer=setInterval(function(){if(active)scan();},3000);
 scan();
 }
 function onYouTubeNavigation(){if(active){try{clearTimeout(timer);timer=setTimeout(scan,500);}catch(e){reportError("acompanhar navegação interna do YouTube",e);}}}
