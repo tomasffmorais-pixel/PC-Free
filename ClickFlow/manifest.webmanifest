@@ -2,7 +2,7 @@
   "id": "./",
   "name": "ClickFlow Macro",
   "short_name": "ClickFlow",
-  "description": "Gravador e reprodutor de macros de rato e teclado para páginas Web.",
+  "description": "Gravador de macros para páginas Web, com atalhos personalizáveis.",
   "lang": "pt-PT",
   "start_url": "./",
   "scope": "./",
