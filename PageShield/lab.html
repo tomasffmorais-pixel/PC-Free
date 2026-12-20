@@ -26,7 +26,8 @@ footer{text-align:center;color:#8392a9;font-size:12px;margin:20px 0}
 <ol class="steps">
 <li>Carrega em <b>GERAR E COPIAR FAVORITO</b>.</li>
 <li>Abre <code>chrome://bookmarks/</code>, cria um favorito chamado <b>PageShield Insight</b> e cola o código no campo URL.</li>
-<li>Abre o site que queres analisar e carrega no favorito. Surge um pequeno painel com opções para analisar, pausar/restaurar ou fechar.</li>
+<li>Abre o site e carrega no favorito. O PageShield guarda as opções de filtro e auto-ignorar para esse site e recupera-as nas próximas execuções.</li>
+<li>Por segurança do Chrome, o favorito tem de ser clicado uma vez em cada nova visita; as preferências ficam memorizadas por site.</li>
 </ol>
 <button id="copy" type="button">GERAR E COPIAR FAVORITO</button>
 <textarea id="code" readonly aria-label="Código do favorito"></textarea>
@@ -41,6 +42,20 @@ footer{text-align:center;color:#8392a9;font-size:12px;margin:20px 0}
 function pageShieldInsight(){
 "use strict";
 var PANEL_ID="__ps_insight_panel__",STYLE_ID="__ps_insight_style__",HIDE="data-ps-insight-hidden";
+var PREF_KEY="__ps_insight_preferences_v1__",rememberedPrefs=null,prefsStorageAvailable=true;
+try{
+var savedRaw=window.localStorage.getItem(PREF_KEY);
+if(savedRaw){var parsedPrefs=JSON.parse(savedRaw);if(parsedPrefs&&typeof parsedPrefs==="object")rememberedPrefs=parsedPrefs;}
+}catch(storageReadError){prefsStorageAvailable=false;}
+var active=rememberedPrefs?rememberedPrefs.enabled!==false:true;
+var autoSkip=rememberedPrefs?rememberedPrefs.autoSkip!==false:true;
+var panelWasHidden=!!(rememberedPrefs&&rememberedPrefs.panelHidden===true);
+function savePreferences(){
+try{
+window.localStorage.setItem(PREF_KEY,JSON.stringify({enabled:active,autoSkip:autoSkip,panelHidden:!!panel.hidden}));
+prefsStorageAvailable=true;return true;
+}catch(storageWriteError){prefsStorageAvailable=false;return false;}
+}
 var old=document.getElementById(PANEL_ID);
 if(old){if(old.__psStop)old.__psStop();old.remove();return;}
 var style=document.createElement("style");
@@ -55,7 +70,7 @@ uiStyle.textContent=":host{all:initial}.panel{position:fixed;z-index:2147483647;
 ui.appendChild(uiStyle);
 var panel=document.createElement("div");panel.className="panel";
 var head=document.createElement("div");head.className="head";head.textContent="🧠 PAGESHIELD INSIGHT";
-var desc=document.createElement("div");desc.className="desc";desc.textContent="Triangulação experimental de anúncios";
+var desc=document.createElement("div");desc.className="desc";desc.textContent="Filtro visual · preferências guardadas neste site";
 var statusNode=document.createElement("div");statusNode.className="status";statusNode.setAttribute("role","status");statusNode.textContent="A preparar análise…";
 var errorNode=document.createElement("div");errorNode.className="error";errorNode.setAttribute("role","alert");errorNode.setAttribute("aria-live","assertive");errorNode.hidden=true;
 var countRow=document.createElement("div");countRow.className="count";countRow.appendChild(document.createTextNode("Blocos ocultados: "));
@@ -63,22 +78,22 @@ var countNode=document.createElement("b");countNode.id="count";countNode.textCon
 var actions=document.createElement("div");actions.className="actions";
 function makeButton(id,label,wide){var b=document.createElement("button");b.id=id;b.textContent=label;if(wide)b.className="wide";return b;}
 var scanButton=makeButton("scan","ANALISAR",false);
-var pauseButton=makeButton("pause","PAUSAR / RESTAURAR",false);
-var autoSkipButton=makeButton("auto","IGNORAR / ACELERAR: LIGADO",true);
+var pauseButton=makeButton("pause",active?"PAUSAR / RESTAURAR":"RETOMAR",false);
+var autoSkipButton=makeButton("auto","IGNORAR / ACELERAR: "+(autoSkip?"LIGADO":"DESLIGADO"),true);
 var clearErrorButton=makeButton("clearerror","LIMPAR DIAGNÓSTICO",true);
 var minimizeButton=makeButton("minimize","ESCONDER PAINEL",true);
 var closeButton=makeButton("close","FECHAR E RESTAURAR",true);
 actions.appendChild(scanButton);actions.appendChild(pauseButton);actions.appendChild(autoSkipButton);actions.appendChild(clearErrorButton);actions.appendChild(minimizeButton);actions.appendChild(closeButton);
 var foot=document.createElement("div");foot.className="foot";foot.textContent="Filtro visual · tenta ignorar e acelerar anúncios que o leitor identifica";
 panel.appendChild(head);panel.appendChild(desc);panel.appendChild(statusNode);panel.appendChild(errorNode);panel.appendChild(countRow);panel.appendChild(actions);panel.appendChild(foot);ui.appendChild(panel);
-var restoreTab=document.createElement("button");restoreTab.className="restoreTab";restoreTab.textContent="🛡️ PageShield";restoreTab.hidden=true;ui.appendChild(restoreTab);
+var restoreTab=document.createElement("button");restoreTab.className="restoreTab";restoreTab.textContent="🛡️ PageShield";restoreTab.hidden=!panelWasHidden;panel.hidden=panelWasHidden;ui.appendChild(restoreTab);
 (document.documentElement||document.body).appendChild(host);
 var status=ui.querySelector(".status"),count=ui.querySelector("#count"),pause=ui.querySelector("#pause"),autoButton=ui.querySelector("#auto"),minimize=ui.querySelector("#minimize");
-function hidePanel(){panel.hidden=true;restoreTab.hidden=false;}
-function showPanel(){panel.hidden=false;restoreTab.hidden=true;}
+function hidePanel(){panel.hidden=true;restoreTab.hidden=false;savePreferences();}
+function showPanel(){panel.hidden=false;restoreTab.hidden=true;savePreferences();}
 minimize.addEventListener("click",hidePanel);
 restoreTab.addEventListener("click",showPanel);
-var active=true,observer=null,timer=0,rescanTimer=0,total=0,autoSkip=true,skipTimer=0,lastSkipAt=0,skipCount=0;
+var observer=null,timer=0,rescanTimer=0,total=0,skipTimer=0,lastSkipAt=0,skipCount=0;
 var knownErrors=new Set();
 function errorReason(name,message,where){
 var all=(name+" "+message).toLowerCase();
@@ -368,6 +383,7 @@ count.textContent="0";
 }
 function start(){
 active=true;pause.textContent="PAUSAR / RESTAURAR";
+savePreferences();
 if(observer)observer.disconnect();
 observer=new MutationObserver(function(){if(!active)return;try{clearTimeout(timer);timer=setTimeout(scan,350);}catch(e){reportError("observar alterações dinâmicas da página",e);}});
 observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["src","href","class","id","aria-label","data-ad","data-ad-slot","data-ad-unit","data-advertisement","data-testid"]});
@@ -379,12 +395,13 @@ function onYouTubeNavigation(){if(active){try{clearTimeout(timer);timer=setTimeo
 function stop(){active=false;restore();restoreAdPlayback();if(observer)observer.disconnect();if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
 host.__psStop=stop;
 ui.querySelector("#scan").addEventListener("click",function(){try{clearError();scan();}catch(e){reportError("botão Analisar",e);}});
-pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();restoreAdPlayback();if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
-autoButton.addEventListener("click",function(){try{autoSkip=!autoSkip;if(!autoSkip)restoreAdPlayback();autoButton.textContent="IGNORAR / ACELERAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará ignorar, avançar ou acelerar anúncios identificados pelo leitor.":"Auto-ignorar desligado; som e velocidade originais repostos.";}catch(e){reportError("alternar auto-ignorar anúncios",e);}});
+pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();restoreAdPlayback();if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}savePreferences();}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
+autoButton.addEventListener("click",function(){try{autoSkip=!autoSkip;if(!autoSkip)restoreAdPlayback();autoButton.textContent="IGNORAR / ACELERAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará ignorar, avançar ou acelerar anúncios identificados pelo leitor.":"Auto-ignorar desligado; som e velocidade originais repostos.";savePreferences();}catch(e){reportError("alternar auto-ignorar anúncios",e);}});
 clearErrorButton.addEventListener("click",clearError);
-ui.querySelector("#close").addEventListener("click",function(){try{stop();host.remove();}catch(e){reportError("fechar o painel e restaurar elementos",e);}});
+ui.querySelector("#close").addEventListener("click",function(){try{active=false;savePreferences();stop();host.remove();}catch(e){reportError("fechar o painel e restaurar elementos",e);}});
 if(isYouTube)document.addEventListener("yt-navigate-finish",onYouTubeNavigation);
-start();
+if(active){start();}else{pause.textContent="RETOMAR";status.textContent="Preferências recuperadas: o filtro está pausado neste site.";}
+if(!prefsStorageAvailable){status.textContent+=" O navegador não permitiu guardar preferências neste site."; }
 }
 var payload="("+pageShieldInsight.toString()+")()";
 var code="javascript:(function(){try{"+payload+"}catch(e){var n=e&&e.name?e.name:'Error',m=e&&e.message?e.message:String(e),a=(n+' '+m).toLowerCase(),r=/trustedhtml|trusted types/.test(a)?'A política Trusted Types recusou a inserção de HTML.':/securityerror|content security policy|\bcsp\b|blocked by/.test(a)?'A política de segurança do site bloqueou esta operação.':/notallowederror|permission denied/.test(a)?'O navegador não concedeu a permissão necessária.':/syntaxerror|queryselector/.test(a)?'Um seletor ou trecho de JavaScript não é compatível.':'Falha ao iniciar o filtro; a mensagem técnica indica a operação que falhou.';alert('PAGESHIELD INSIGHT — ERRO AO INICIAR\nTipo: '+n+'\nMensagem: '+m+'\nCausa provável: '+r);}})()";
