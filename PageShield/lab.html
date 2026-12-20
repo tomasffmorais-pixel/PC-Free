@@ -110,8 +110,8 @@ status.textContent="O PageShield encontrou um erro. Consulta o diagnóstico no p
 function clearError(){knownErrors.clear();errorNode.textContent="";errorNode.hidden=true;}
 var adWords=/(^|[\s_-])(ad|ads|advert|advertisement|sponsor|sponsored|promoted)([\s_-]|$)/i;
 var labelWords=/\b(advertisement|sponsored|sponsor|promoted|publicidade|publicitário|publicitaria|anúncio|anuncio|patrocinado|patrocinada|conteúdo patrocinado)\b/i;
-var networks=/(doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google|taboola\.com|outbrain\.com|criteo\.com|adnxs\.com|pubmatic\.com|rubiconproject\.com|amazon-adsystem\.com|smartadserver\.com|adform\.net)/i;
-var explicitSelectors=["ytd-display-ad-renderer","ytd-promoted-sparkles-web-renderer","ytd-ad-slot-renderer","ytd-in-feed-ad-layout-renderer","ytd-banner-promo-renderer","ytd-action-companion-ad-renderer","ytm-promoted-sparkles-web-renderer","[id='player-ads']","[id='masthead-ad']"];
+var networks=/(doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google|taboola\.com|outbrain\.com|criteo\.com|adnxs\.com|pubmatic\.com|rubiconproject\.com|amazon-adsystem\.com|smartadserver\.com|adform\.net|adsystem\.com|adsrvr\.org|serving-sys\.com|casalemedia\.com|sharethrough\.com|openx\.net|33across\.com|media\.net|yieldmo\.com|lijit\.com|quantserve\.com)/i;
+var explicitSelectors=["ytd-display-ad-renderer","ytd-promoted-sparkles-web-renderer","ytd-ad-slot-renderer","ytd-in-feed-ad-layout-renderer","ytd-banner-promo-renderer","ytd-action-companion-ad-renderer","ytm-promoted-sparkles-web-renderer","[id='player-ads']","[id='masthead-ad']","[data-ad]","[data-ad-slot]","[data-ad-unit]","[data-advertisement]","[aria-label*='Sponsored' i]","[aria-label*='Patrocinado' i]"];
 var isYouTube=/(^|\.)youtube\.com$/i.test(location.hostname);
 var ytSelectors=[
 /* Home, browse, subscriptions and search promoted placements */
@@ -356,10 +356,10 @@ if(skipTimer)clearInterval(skipTimer);skipTimer=setInterval(autoSkipAd,650);
 scan();
 }
 function onYouTubeNavigation(){if(active){try{clearTimeout(timer);timer=setTimeout(scan,500);}catch(e){reportError("acompanhar navegação interna do YouTube",e);}}}
-function stop(){active=false;restore();restoreAdPlayback();if(observer)observer.disconnect();if(skipTimer)clearInterval(skipTimer);skipTimer=0;style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
+function stop(){active=false;restore();restoreAdPlayback();if(observer)observer.disconnect();if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
 host.__psStop=stop;
 ui.querySelector("#scan").addEventListener("click",function(){try{clearError();scan();}catch(e){reportError("botão Analisar",e);}});
-pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();restoreAdPlayback();if(skipTimer)clearInterval(skipTimer);skipTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
+pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();restoreAdPlayback();if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
 autoButton.addEventListener("click",function(){try{autoSkip=!autoSkip;if(!autoSkip)restoreAdPlayback();autoButton.textContent="IGNORAR / ACELERAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará ignorar, avançar ou acelerar anúncios identificados pelo leitor.":"Auto-ignorar desligado; som e velocidade originais repostos.";}catch(e){reportError("alternar auto-ignorar anúncios",e);}});
 clearErrorButton.addEventListener("click",clearError);
 ui.querySelector("#close").addEventListener("click",function(){try{stop();host.remove();}catch(e){reportError("fechar o painel e restaurar elementos",e);}});
