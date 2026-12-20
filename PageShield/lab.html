@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>PageShield Insight — Laboratório experimental</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101827;color:#f4f7fc;font:16px/1.55 system-ui,sans-serif;padding:24px}
+main{width:min(100%,800px);margin:32px auto}.head{text-align:center;margin:0 auto 24px}.logo{width:62px;height:62px;border-radius:20px;background:#263a55;display:grid;place-items:center;margin:0 auto 14px;font-size:30px}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.12;margin:0 0 10px}.muted{color:#bdc9da}.card{background:#1b293d;border:1px solid #40516b;border-radius:18px;padding:24px;margin:16px 0}
+h2{font-size:20px;margin:0 0 10px}p{margin:8px 0}.steps{padding-left:22px}.steps li{margin:10px 0}
+button{border:0;border-radius:12px;background:#6c63ea;color:white;padding:14px 18px;font:800 15px system-ui;cursor:pointer;width:100%;margin-top:12px}
+textarea{display:block;width:100%;height:130px;margin-top:12px;background:#101827;color:#dbe4f2;border:1px solid #536985;border-radius:10px;padding:10px;font:10px/1.35 monospace;resize:vertical}
+#status{min-height:24px;color:#a6e8ca;font-size:13px;margin:10px 0 0}
+.notice{background:#302b20;border:1px solid #685735;color:#f0dfbd;padding:14px;border-radius:12px;font-size:13px;margin-top:14px}
+.tag{display:inline-block;background:#344a68;color:#e3eaf5;padding:3px 8px;border-radius:7px;font-size:12px;margin:2px}
+footer{text-align:center;color:#8392a9;font-size:12px;margin:20px 0}
+</style>
+</head>
+<body>
+<main>
+<header class="head"><div class="logo">🧠</div><h1>PageShield Insight</h1><p class="muted">Laboratório experimental · deteção visual por consenso de sinais</p></header>
+<section class="card">
+<h2>A ideia nova: triangulação de anúncios</h2>
+<p>Em vez de depender só de nomes conhecidos como <code>.ad</code> ou <code>#advert</code>, o Insight avalia cada bloco visível através de quatro pistas independentes:</p>
+<p><span class="tag">texto e rótulos</span><span class="tag">metadados</span><span class="tag">origem do conteúdo</span><span class="tag">forma e posição</span></p>
+<p>O bloco só é ocultado quando há pelo menos duas pistas que concordam. A geometria sozinha nunca é suficiente. Isto tenta encontrar publicidade que usa nomes pouco habituais, reduzindo falsos positivos.</p>
+</section>
+<section class="card">
+<h2>Adicionar como favorito no Chrome</h2>
+<ol class="steps">
+<li>Carrega em <b>GERAR E COPIAR FAVORITO</b>.</li>
+<li>Abre <code>chrome://bookmarks/</code>, cria um favorito chamado <b>PageShield Insight</b> e cola o código no campo URL.</li>
+<li>Abre o site que queres analisar e carrega no favorito. Surge um pequeno painel com opções para analisar, pausar/restaurar ou fechar.</li>
+</ol>
+<button id="copy" type="button">GERAR E COPIAR FAVORITO</button>
+<textarea id="code" readonly aria-label="Código do favorito"></textarea>
+<p id="status" role="status">O código será mostrado aqui. Se a cópia automática falhar, copia-o manualmente.</p>
+<div class="notice"><b>Limites importantes:</b> isto é um filtro visual experimental que atua apenas sobre elementos que a página expõe ao JavaScript do próprio site. Não bloqueia pedidos de rede, não consegue inspecionar o interior de iframes de outros domínios e não remove anúncios integrados no fluxo de vídeo do YouTube. Pode esconder conteúdo legítimo por engano; o botão PAUSAR / RESTAURAR repõe os elementos que ocultou.</div>
+</section>
+<footer>PageShield Insight · protótipo independente · não altera ClickFlow, VideoClean ou PageShield Pro</footer>
+</main>
+<script>
+(function(){
+"use strict";
+function pageShieldInsight(){
+"use strict";
+var PANEL_ID="__ps_insight_panel__",STYLE_ID="__ps_insight_style__",HIDE="data-ps-insight-hidden";
+var old=document.getElementById(PANEL_ID);
+if(old){if(old.__psStop)old.__psStop();old.remove();return;}
+var style=document.createElement("style");
+style.id=STYLE_ID;
+style.textContent="["+HIDE+"='1']{display:none!important;visibility:hidden!important;}";
+(document.head||document.documentElement).appendChild(style);
+var host=document.createElement("div");
+host.id=PANEL_ID;
+var ui=host.attachShadow({mode:"open"});
+ui.innerHTML='<style>:host{all:initial}.panel{position:fixed;z-index:2147483647;right:14px;bottom:14px;width:280px;max-width:calc(100vw - 28px);background:#142238;color:#f5f7fc;border:1px solid #647b9b;border-radius:14px;padding:12px;box-shadow:0 8px 30px #000b;font:12px/1.45 system-ui,sans-serif}.head{font-size:14px;font-weight:850;margin-bottom:7px}.desc{color:#c3d0e2;margin-bottom:8px}.status{color:#b4eccf;min-height:30px}.count{color:#9eafc8;font-size:11px;margin:5px 0 9px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}button{border:1px solid #7186a4;border-radius:8px;background:#2c4160;color:white;padding:9px 5px;font:750 10px system-ui;cursor:pointer}button.wide{grid-column:1/-1;background:#49303a;border-color:#906071}.foot{color:#93a5bf;font-size:9px;margin-top:8px}</style><div class="panel"><div class="head">🧠 PAGESHIELD INSIGHT</div><div class="desc">Triangulação experimental de anúncios</div><div class="status" role="status">A preparar análise…</div><div class="count">Blocos ocultados: <b id="count">0</b></div><div class="actions"><button id="scan">ANALISAR</button><button id="pause">PAUSAR / RESTAURAR</button><button id="close" class="wide">FECHAR E RESTAURAR</button></div><div class="foot">Filtro visual local · não bloqueia pedidos nem anúncios em vídeo</div></div>';
+(document.documentElement||document.body).appendChild(host);
+var status=ui.querySelector(".status"),count=ui.querySelector("#count"),pause=ui.querySelector("#pause");
+var active=true,observer=null,timer=0,total=0;
+var adWords=/(^|[\s_-])(ad|ads|advert|advertisement|sponsor|sponsored|promoted)([\s_-]|$)/i;
+var labelWords=/\b(advertisement|sponsored|sponsor|promoted|publicidade|publicitário|publicitaria|anúncio|anuncio|patrocinado|patrocinada|conteúdo patrocinado)\b/i;
+var networks=/(doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google|taboola\.com|outbrain\.com|criteo\.com|adnxs\.com|pubmatic\.com|rubiconproject\.com|amazon-adsystem\.com|smartadserver\.com|adform\.net)/i;
+var explicitSelectors=["ytd-display-ad-renderer","ytd-promoted-sparkles-web-renderer","ytd-ad-slot-renderer","ytd-in-feed-ad-layout-renderer","ytd-banner-promo-renderer","ytd-action-companion-ad-renderer","ytm-promoted-sparkles-web-renderer","[id='player-ads']","[id='masthead-ad']"];
+function insidePanel(el){return el===host||el.getRootNode()===ui||!!(el.closest&&el.closest("#"+PANEL_ID));}
+function visible(el){
+try{var r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>2&&r.height>2&&s.display!=="none"&&s.visibility!=="hidden"&&Number(s.opacity||1)>0.03;}catch(e){return false;}
+}
+function roots(){
+var out=[document],seen=new Set(),i=0;
+while(i<out.length&&out.length<40){
+var root=out[i++];if(seen.has(root))continue;seen.add(root);
+var nodes;try{nodes=root.querySelectorAll("*");}catch(e){continue;}
+for(var j=0;j<Math.min(nodes.length,6500);j++){if(nodes[j].shadowRoot)out.push(nodes[j].shadowRoot);if(out.length>=40)break;}
+}
+return out;
+}
+function hasNetwork(el){
+var attrs=["src","href","data-src","data-url"];
+for(var i=0;i<attrs.length;i++){var v=el.getAttribute&&el.getAttribute(attrs[i]);if(v&&networks.test(v))return true;}
+try{
+var child=el.querySelectorAll("[src],[href],[data-src],[data-url]");
+for(var j=0;j<Math.min(child.length,30);j++){
+for(var k=0;k<attrs.length;k++){var x=child[j].getAttribute(attrs[k]);if(x&&networks.test(x))return true;}
+}
+}catch(e){}
+return false;
+}
+function evaluate(el){
+if(!el||insidePanel(el)||el.hasAttribute(HIDE)||!visible(el))return null;
+var tag=el.tagName;
+if(!tag||["HTML","BODY","MAIN","ARTICLE","NAV","HEADER","FOOTER","VIDEO","AUDIO","CANVAS","INPUT","TEXTAREA","SELECT","FORM","SCRIPT","STYLE"].indexOf(tag)>=0)return null;
+if(el.closest&&el.closest("main,article,nav,header,footer"))return null;
+if(tag!=="IFRAME"){
+try{if(el.querySelector("video,audio,canvas,form,input,textarea,select"))return null;}catch(e){}
+}
+var rect=el.getBoundingClientRect(),vw=Math.max(1,innerWidth),vh=Math.max(1,innerHeight);
+if(rect.width>vw*.92&&rect.height>vh*.72)return null;
+var attrs="";
+["id","class","role","aria-label","title","data-testid","data-ad","data-ad-slot","data-ad-unit","data-advertisement"].forEach(function(k){attrs+=" "+(el.getAttribute(k)||"");});
+var explicit=labelWords.test((el.getAttribute("aria-label")||"")+" "+(el.innerText||"").trim().slice(0,150));
+var metadata=adWords.test(attrs)||explicitSelectors.some(function(s){try{return el.matches(s);}catch(e){return false;}});
+var network=hasNetwork(el);
+var ratio=rect.width/Math.max(1,rect.height);
+var position=getComputedStyle(el).position;
+var geometry=(position==="fixed"||position==="sticky"||(rect.width>=260&&rect.height>=50&&rect.height<=420&&ratio>=1.55&&ratio<=8&&rect.width*rect.height>14000));
+var score=(explicit?4:0)+(metadata?4:0)+(network?6:0)+(geometry?1:0);
+var signals=(explicit?1:0)+(metadata?1:0)+(network?1:0)+(geometry?1:0);
+if(score<5||signals<2)return null;
+return {el:el,score:score,area:rect.width*rect.height};
+}
+function scan(){
+if(!active)return;
+var found=[];
+roots().forEach(function(root){
+try{
+var nodes=root.querySelectorAll("*");
+for(var i=0;i<Math.min(nodes.length,6500);i++){
+var result=evaluate(nodes[i]);if(result)found.push(result);
+}
+}catch(e){}
+});
+found.sort(function(a,b){return b.area-a.area;});
+var chosen=[];
+found.forEach(function(item){
+if(chosen.some(function(parent){return parent.el.contains(item.el);}))return;
+chosen.push(item);
+});
+var added=0;
+chosen.forEach(function(item){if(!item.el.hasAttribute(HIDE)){item.el.setAttribute(HIDE,"1");added++;}});
+total+=added;
+var n=0;try{n=document.querySelectorAll("["+HIDE+"='1']").length;}catch(e){}
+count.textContent=String(n);
+status.textContent=n?n+" bloco(s) com pelo menos duas pistas foram ocultados.":"Não encontrei blocos com sinais suficientes.";
+}
+function restore(){
+if(observer)observer.disconnect();
+clearTimeout(timer);
+document.querySelectorAll("["+HIDE+"='1']").forEach(function(el){el.removeAttribute(HIDE);});
+count.textContent="0";
+}
+function start(){
+active=true;pause.textContent="PAUSAR / RESTAURAR";
+if(observer)observer.disconnect();
+observer=new MutationObserver(function(){if(!active)return;clearTimeout(timer);timer=setTimeout(scan,350);});
+observer.observe(document.documentElement,{childList:true,subtree:true});
+scan();
+}
+function stop(){active=false;restore();if(observer)observer.disconnect();style.remove();}
+host.__psStop=stop;
+ui.querySelector("#scan").addEventListener("click",scan);
+pause.addEventListener("click",function(){if(active){active=false;restore();pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}});
+ui.querySelector("#close").addEventListener("click",function(){stop();host.remove();});
+start();
+}
+var payload="("+pageShieldInsight.toString()+")()";
+var code="javascript:"+encodeURIComponent(payload);
+var field=document.getElementById("code");
+field.value=code;
+document.getElementById("copy").addEventListener("click",async function(){
+var status=document.getElementById("status");
+try{await navigator.clipboard.writeText(code);status.textContent="Favorito copiado. Cola-o no URL de um novo marcador em chrome://bookmarks/.";}
+catch(e){field.focus();field.select();status.textContent="A cópia automática foi bloqueada. O código está selecionado: copia-o manualmente.";}
+});
+})();
+</script>
+</body>
+</html>
