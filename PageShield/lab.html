@@ -113,6 +113,18 @@ var labelWords=/\b(advertisement|sponsored|sponsor|promoted|publicidade|publicit
 var networks=/(doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google|taboola\.com|outbrain\.com|criteo\.com|adnxs\.com|pubmatic\.com|rubiconproject\.com|amazon-adsystem\.com|smartadserver\.com|adform\.net|adsystem\.com|adsrvr\.org|serving-sys\.com|casalemedia\.com|sharethrough\.com|openx\.net|33across\.com|media\.net|yieldmo\.com|lijit\.com|quantserve\.com)/i;
 var explicitSelectors=["ytd-display-ad-renderer","ytd-promoted-sparkles-web-renderer","ytd-ad-slot-renderer","ytd-in-feed-ad-layout-renderer","ytd-banner-promo-renderer","ytd-action-companion-ad-renderer","ytm-promoted-sparkles-web-renderer","[id='player-ads']","[id='masthead-ad']","[data-ad]","[data-ad-slot]","[data-ad-unit]","[data-advertisement]","[aria-label*='Sponsored' i]","[aria-label*='Patrocinado' i]"];
 var isYouTube=/(^|\.)youtube\.com$/i.test(location.hostname);
+var generalAdSelectors=[
+"ins.adsbygoogle","[data-ad-client]","[data-google-query-id]","[data-ad-slot]",
+"[data-ad-unit]","[data-advertisement]","[data-ad-container]",
+".adsbygoogle",".ad-container",".ad-wrapper",".ad-banner",".ad-slot",
+".advertisement",".advertising",".sponsored-content",".sponsored-post",
+".promoted-content",".promoted-post",".promoted-listing",
+"[aria-label='Advertisement']","[aria-label='Sponsored']",
+"[aria-label='Promoted']","[data-testid*='promoted' i]",
+"[data-testid*='sponsored' i]","[data-testid*='ad-' i]",
+".video-ad-container",".player-ad-overlay",".ad-overlay",
+".ima-ad-container",".ima-ads-container",".jwplayer .jw-ad"
+];
 var ytSelectors=[
 /* Home, browse, subscriptions and search promoted placements */
 "ytd-ad-slot-renderer","ytd-display-ad-renderer","ytd-promoted-sparkles-web-renderer",
@@ -316,6 +328,17 @@ matched.add(el);found.push({el:el,score:100,area:el.getBoundingClientRect().widt
 });
 });
 }
+allRoots.forEach(function(root){
+generalAdSelectors.forEach(function(selector){
+try{
+root.querySelectorAll(selector).forEach(function(el){
+if(!insidePanel(el)&&!el.hasAttribute(HIDE)&&visible(el)&&!matched.has(el)){
+matched.add(el);found.push({el:el,score:90,area:el.getBoundingClientRect().width*el.getBoundingClientRect().height});
+}
+});
+}catch(e){reportError("seletor publicitário geral: "+selector,e);}
+});
+});
 allRoots.forEach(function(root){
 try{
 var nodes=root.querySelectorAll("*");
