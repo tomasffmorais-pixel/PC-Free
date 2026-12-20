@@ -169,11 +169,14 @@ var closeOverlaySelectors=[
 ];
 function autoSkipAd(){try{autoSkipAdInternal();}catch(e){reportError("procurar ou acionar o botão para ignorar anúncio",e);}}
 function autoSkipAdInternal(){
-if(!isYouTube||!active||!autoSkip)return;
+if(!isYouTube||!active)return;
+if(!autoSkip){restoreAdPlayback();return;}
 var adDetected=accelerateRecognizedAd();
 if(Date.now()-lastSkipAt<1300)return;
 var clicked=false;
-roots().some(function(root){
+var playerRoot=document.querySelector("#movie_player")||document.querySelector(".html5-video-player")||document.querySelector("ytd-player");
+var scanRoots=playerRoot?[playerRoot]:[document];
+scanRoots.some(function(root){
 for(var si=0;si<skipSelectors.length;si++){
 var buttons=[];try{buttons=Array.from(root.querySelectorAll(skipSelectors[si]));}catch(e){reportError("procurar botão para ignorar anúncio ("+skipSelectors[si]+")",e);}
 for(var bi=0;bi<buttons.length;bi++){
@@ -193,7 +196,7 @@ return false;
 });
 if(clicked)return;
 if(adDetected&&playerAdActive()){status.textContent="Anúncio reconhecido: a tentar acelerar; ainda não apareceu um botão para ignorar.";}
-roots().some(function(root){
+scanRoots.some(function(root){
 for(var ci=0;ci<closeOverlaySelectors.length;ci++){
 var nodes=[];try{nodes=Array.from(root.querySelectorAll(closeOverlaySelectors[ci]));}catch(e){}
 for(var ni=0;ni<nodes.length;ni++){var b=nodes[ni];if(visible(b)&&!b.disabled){try{b.click();lastSkipAt=Date.now();status.textContent="Sobreposição publicitária fechada.";return true;}catch(e){}}}
@@ -351,7 +354,7 @@ function stop(){active=false;restore();restoreAdPlayback();if(observer)observer.
 host.__psStop=stop;
 ui.querySelector("#scan").addEventListener("click",function(){try{clearError();scan();}catch(e){reportError("botão Analisar",e);}});
 pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();restoreAdPlayback();if(skipTimer)clearInterval(skipTimer);skipTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
-autoButton.addEventListener("click",function(){try{autoSkip=!autoSkip;autoButton.textContent="IGNORAR / ACELERAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará acionar apenas botões explícitos para ignorar anúncios.":"Auto-ignorar desligado.";}catch(e){reportError("alternar auto-ignorar anúncios",e);}});
+autoButton.addEventListener("click",function(){try{autoSkip=!autoSkip;if(!autoSkip)restoreAdPlayback();autoButton.textContent="IGNORAR / ACELERAR: "+(autoSkip?"LIGADO":"DESLIGADO");status.textContent=autoSkip?"Tentará ignorar, avançar ou acelerar anúncios identificados pelo leitor.":"Auto-ignorar desligado; som e velocidade originais repostos.";}catch(e){reportError("alternar auto-ignorar anúncios",e);}});
 clearErrorButton.addEventListener("click",clearError);
 ui.querySelector("#close").addEventListener("click",function(){try{stop();host.remove();}catch(e){reportError("fechar o painel e restaurar elementos",e);}});
 if(isYouTube)document.addEventListener("yt-navigate-finish",onYouTubeNavigation);
