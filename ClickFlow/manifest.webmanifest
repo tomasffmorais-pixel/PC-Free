@@ -1,20 +1,38 @@
 {
   "id": "./",
-  "name": "ClickFlow — Auto Clicker",
-  "short_name": "ClickFlow",
-  "description": "Grava e reproduz cliques e teclas entre duas abas do navegador.",
+  "name": "Gravador de ecrã",
+  "short_name": "Gravador",
+  "description": "Grava o ecrã do Chromebook num ficheiro de vídeo.",
   "lang": "pt-PT",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
-  "theme_color": "#0b1020",
-  "background_color": "#0a0f1d",
+  "theme_color": "#101522",
+  "background_color": "#101522",
   "prefer_related_applications": false,
   "icons": [
-    {"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
-    {"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"},
-    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
