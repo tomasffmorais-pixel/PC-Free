@@ -392,7 +392,7 @@ if(rescanTimer)clearInterval(rescanTimer);rescanTimer=setInterval(function(){if(
 scan();
 }
 function onYouTubeNavigation(){if(active){try{clearTimeout(timer);timer=setTimeout(scan,500);}catch(e){reportError("acompanhar navegação interna do YouTube",e);}}}
-function stop(){active=false;restore();restoreAdPlayback();if(observer)observer.disconnect();if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
+function stop(){active=false;savePreferences();restore();restoreAdPlayback();if(observer)observer.disconnect();if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;style.remove();document.removeEventListener("yt-navigate-finish",onYouTubeNavigation);ytStyleNodes.forEach(function(node){node.remove();});ytStyleNodes=[];}
 host.__psStop=stop;
 ui.querySelector("#scan").addEventListener("click",function(){try{clearError();scan();}catch(e){reportError("botão Analisar",e);}});
 pause.addEventListener("click",function(){try{clearError();if(active){active=false;restore();restoreAdPlayback();if(skipTimer)clearInterval(skipTimer);skipTimer=0;if(rescanTimer)clearInterval(rescanTimer);rescanTimer=0;pause.textContent="RETOMAR";status.textContent="Filtro pausado; elementos restaurados.";}else{start();}savePreferences();}catch(e){reportError("pausar, retomar ou restaurar elementos",e);}});
