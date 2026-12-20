@@ -92,7 +92,7 @@ function evaluate(el){
 if(!el||insidePanel(el)||el.hasAttribute(HIDE)||!visible(el))return null;
 var tag=el.tagName;
 if(!tag||["HTML","BODY","MAIN","ARTICLE","NAV","HEADER","FOOTER","VIDEO","AUDIO","CANVAS","INPUT","TEXTAREA","SELECT","FORM","SCRIPT","STYLE"].indexOf(tag)>=0)return null;
-if(el.closest&&el.closest("main,article,nav,header,footer"))return null;
+if(el.closest&&el.closest("nav,header,footer"))return null;
 if(tag!=="IFRAME"){
 try{if(el.querySelector("video,audio,canvas,form,input,textarea,select"))return null;}catch(e){}
 }
