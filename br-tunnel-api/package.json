@@ -1,0 +1,12 @@
+{
+  "name": "br-tunnel-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BR Tunnel server egress diagnostics API",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
