@@ -15,7 +15,7 @@ function send(res, status, body, origin) {
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
-    "access-control-allow-origin": origin === ALLOWED_ORIGIN ? ALLOWED_ORIGIN : "null",
+    "access-control-allow-origin": "*",
     "access-control-allow-methods": "GET, OPTIONS",
     "vary": "Origin",
     "x-content-type-options": "nosniff",
@@ -209,7 +209,7 @@ const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin || "";
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
-      "access-control-allow-origin": origin === ALLOWED_ORIGIN ? ALLOWED_ORIGIN : "null",
+      "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, OPTIONS",
       "access-control-allow-headers": "Accept",
       "access-control-max-age": "600",
