@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-PT"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07101d"><title>BR Tunnel — Browser Lab</title>
+<meta name="description" content="BR Tunnel Browser Lab — painel de navegação experimental ativado por favorito.">
+<style>
+:root{color-scheme:dark;--bg:#07101d;--panel:#101d30;--line:#243a56;--muted:#9aadc6;--blue:#5ca4ff;--green:#4bd39a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -18%,#21476f 0,transparent 58%),var(--bg);color:#edf4ff;font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{width:min(1080px,calc(100% - 34px));margin:auto}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}.logo{font-size:19px;font-weight:900;letter-spacing:.13em}.logo span{color:#7abaff}.nav small{color:#8fa4bf;letter-spacing:.1em;font-size:10px}
+.hero{padding:76px 0 42px;display:grid;grid-template-columns:1.04fr .96fr;gap:46px;align-items:center}.eyebrow{color:#8fc4ff;font-size:11px;letter-spacing:.18em;font-weight:800}.hero h1{font-size:clamp(39px,6vw,65px);line-height:1.03;letter-spacing:-.045em;margin:15px 0}.hero p{color:var(--muted);max-width:560px;font-size:16px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+button{border:0;border-radius:11px;padding:13px 17px;font:800 12px system-ui;cursor:pointer}.primary{background:linear-gradient(110deg,#428ce9,#64b6ff);color:#061427}.secondary{background:#172942;border:1px solid #365272;color:#e4f0ff}.pill{display:inline-flex;gap:8px;align-items:center;border:1px solid #6d552c;background:#32281966;color:#f5d69f;border-radius:99px;padding:7px 11px;font-size:10px;font-weight:800;letter-spacing:.1em}.light{width:7px;height:7px;border-radius:50%;background:#e5ad54}
+.preview{border:1px solid #304968;border-radius:24px;padding:12px;background:#0b1728;box-shadow:0 28px 90px #0007}.preview iframe{display:block;width:100%;height:500px;border:0;border-radius:16px;background:transparent}
+.section{padding:28px 0 54px}.section h2{font-size:24px;letter-spacing:-.02em;margin:0 0 8px}.section>p{color:var(--muted);margin:0 0 20px;max-width:720px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tile{background:linear-gradient(145deg,#13243a,#0d192a);border:1px solid var(--line);border-radius:16px;padding:19px}.tile b{display:block;margin:7px 0}.tile p{color:var(--muted);font-size:13px;margin:0}.ico{font-size:21px}
+.bookmark{background:#0d192a;border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:18px}.steps{padding-left:20px;color:var(--muted)}.steps li{padding:5px 0}.code{width:100%;height:112px;background:#07101d;color:#c7dcf6;border:1px solid #324a68;border-radius:10px;padding:11px;font:11px/1.4 ui-monospace,monospace;resize:vertical;overflow-wrap:anywhere}.warning{border-left:3px solid #d6a64d;padding:10px 13px;background:#30271866;color:#f2d69f;font-size:12px;margin-top:20px;border-radius:0 9px 9px 0}
+footer{padding:22px 0 35px;color:#7187a4;font-size:11px;border-top:1px solid #ffffff12}
+@media(max-width:820px){.hero{grid-template-columns:1fr;padding-top:48px;gap:26px}.grid{grid-template-columns:1fr}.preview iframe{height:475px}.nav small{display:none}}
+</style></head>
+<body><header class="nav wrap"><div class="logo">BR <span>TUNNEL</span></div><small>BROWSER LAB · EXPERIMENTAL</small></header>
+<main class="wrap"><section class="hero"><div><div class="eyebrow">BROWSER CONTROL PANEL</div><h1>A tua navegação.<br><span style="color:#7abaff">Um painel.</span></h1><p>Um painel flutuante que podes abrir com um favorito do Chrome. Escolhe uma localização, minimiza a janela ou arrasta-a pelo ecrã.</p><div class="actions"><button class="primary" id="copyTop">COPIAR FAVORITO</button><button class="secondary" id="previewBtn">VER PAINEL</button></div><p style="font-size:11px;margin-top:15px"><span class="pill"><i class="light"></i> MODO DEMONSTRAÇÃO</span></p></div>
+<div class="preview" id="preview"><iframe src="widget.html" title="Pré-visualização do painel BR Tunnel"></iframe></div></section>
+<section class="section"><h2>O que inclui</h2><p>Uma experiência de navegador em formato leve, sem extensão e sem terminal.</p><div class="grid">
+<article class="tile"><div class="ico">◈</div><b>Painel flutuante</b><p>Move o painel, minimiza para uma pequena bolha e volta a abri-lo.</p></article>
+<article class="tile"><div class="ico">◎</div><b>Localizações mundiais</b><p>Pesquisa e escolhe países por continente. A seleção é demonstrativa, não representa servidores disponíveis.</p></article>
+<article class="tile"><div class="ico">⌁</div><b>Ativação por favorito</b><p>Guarda o bookmarklet no Chrome e abre o painel em páginas web normais.</p></article>
+</div></section>
+<section class="section"><h2>Instalar no Chrome</h2><div class="bookmark"><ol class="steps"><li>Cria um favorito novo e chama-lhe <b>BR Tunnel</b>.</li><li>Edita o favorito e cola o código abaixo no campo <b>URL</b>.</li><li>Abre uma página normal com https:// e clica no favorito.</li></ol><textarea class="code" id="bookmarkCode" readonly></textarea><div class="actions"><button class="primary" id="copyCode">COPIAR CÓDIGO</button></div></div>
+<div class="warning"><b>Transparência:</b> esta versão é um painel de demonstração. O botão de ligação e os países não mudam o teu IP, não encaminham tráfego e não protegem outras aplicações. Uma VPN verdadeira exige servidores VPN e um cliente de sistema; um favorito do navegador não consegue substituir isso.</div>
+</section></main>
+<footer><div class="wrap">BR TUNNEL LAB · Interface experimental · Não é um serviço VPN</div></footer>
+<script>
+const widgetUrl=new URL("widget.html",location.href).href;
+const bookmarklet="javascript:(()=>{const id='brt-tunnel-frame';const old=document.getElementById(id);if(old){old.remove();return;}const f=document.createElement('iframe');f.id=id;f.src="+JSON.stringify(widgetUrl)+";f.title='BR Tunnel';f.style.cssText='position:fixed;right:18px;bottom:18px;width:360px;height:500px;max-width:calc(100vw - 24px);border:0;background:transparent;z-index:2147483647;';document.documentElement.appendChild(f);window.addEventListener('message',function(e){if(e.source!==f.contentWindow||e.origin!==new URL(f.src).origin)return;const d=e.data||{};if(d.type==='brt-size'){f.style.width=d.width+'px';f.style.height=d.height+'px';}if(d.type==='brt-move'){const r=f.getBoundingClientRect();f.style.right='auto';f.style.bottom='auto';f.style.left=Math.max(0,Math.min(innerWidth-r.width,r.left+d.dx))+'px';f.style.top=Math.max(0,Math.min(innerHeight-48,r.top+d.dy))+'px';}});})()";
+document.getElementById("bookmarkCode").value=bookmarklet;
+async function copyCode(){try{await navigator.clipboard.writeText(bookmarklet);alert("Código copiado. Cola-o no campo URL do favorito BR Tunnel.");}catch(e){const t=document.getElementById("bookmarkCode");t.focus();t.select();alert("O código ficou selecionado. Copia-o manualmente.");}}
+document.getElementById("copyCode").addEventListener("click",copyCode);
+document.getElementById("copyTop").addEventListener("click",copyCode);
+document.getElementById("previewBtn").addEventListener("click",()=>document.getElementById("preview").scrollIntoView({behavior:"smooth",block:"center"}));
+</script></body></html>
