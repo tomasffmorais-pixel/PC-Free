@@ -231,16 +231,57 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === "/api/egress-ip") {
     try {
-      const { pinnedAddress } = await validateTarget("https://api.ipify.org/");
-      const response = await requestPinned(new URL("https://api.ipify.org/?format=json"), pinnedAddress);
-      const data = JSON.parse(response.body);
-      if (response.status !== 200 || typeof data.ip !== "string" || net.isIP(data.ip) !== 4) throw new Error();
+      const providers = [
+        {
+          url: "https://api.ipify.org/?format=json",
+          parse: body => JSON.parse(body).ip
+        },
+        {
+          url: "https://checkip.amazonaws.com/",
+          parse: body => body.trim()
+        },
+        {
+          url: "https://icanhazip.com/",
+          parse: body => body.trim()
+        },
+        {
+          url: "https://ifconfig.me/ip",
+          parse: body => body.trim()
+        }
+      ];
+      const failures = [];
+      let publicIp = null;
+      for (const provider of providers) {
+        try {
+          const { target, pinnedAddress } = await validateTarget(provider.url);
+          const response = await requestPinned(target, pinnedAddress);
+          if (response.status !== 200) throw new Error("HTTP " + response.status);
+          const candidate = provider.parse(response.body);
+          if (typeof candidate !== "string" || net.isIP(candidate) !== 4 || !isPublicIpv4(candidate)) {
+            throw new Error("A resposta não continha um IPv4 público válido.");
+          }
+          publicIp = candidate;
+          break;
+        } catch (error) {
+          const host = new URL(provider.url).hostname;
+          const reason = error && error.message ? error.message : "falha sem detalhe";
+          failures.push(host + ": " + reason);
+          console.warn("Egress IP provider failed (" + host + "): " + reason);
+        }
+      }
+      if (!publicIp) {
+        throw new Error(failures.join(" | ") || "Nenhuma fonte de IP respondeu.");
+      }
       return send(res, 200, {
-        ok: true, serverEgressIp: data.ip, region: REGION_LABEL,
+        ok: true, serverEgressIp: publicIp, region: REGION_LABEL,
         explanation: "IP público usado pelo servidor para o pedido. Não é o IP do dispositivo."
       }, origin);
-    } catch {
-      return send(res, 502, { ok: false, error: "egress_check_failed" }, origin);
+    } catch (error) {
+      const detail = error && error.message ? error.message : "Nenhuma fonte de IP respondeu.";
+      console.error("Egress IP check failed: " + detail);
+      return send(res, 502, {
+        ok: false, error: "egress_check_failed", detail: detail.slice(0, 500)
+      }, origin);
     }
   }
   if (url.pathname === "/api/read") {
