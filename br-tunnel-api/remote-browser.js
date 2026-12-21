@@ -199,7 +199,8 @@ function createRemoteBrowserManager({ validateTarget, send, region }) {
       url: session.page.url(),
       region,
       viewport: { width: WIDTH, height: HEIGHT },
-      screenshot: image.toString("base64")
+      // Puppeteer may return Uint8Array rather than Buffer; normalize before base64 encoding.
+      screenshot: Buffer.from(image).toString("base64")
     };
   }
 
