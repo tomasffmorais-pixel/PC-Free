@@ -4,7 +4,8 @@ const dns = require("node:dns").promises;
 const net = require("node:net");
 
 const PORT = Number(process.env.PORT || 10000);
-const ALLOWED_ORIGIN = "https://br-tunnel-lab.onrender.com";
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://br-tunnel-lab.onrender.com";
+const REGION_LABEL = process.env.REGION_LABEL || REGION_LABEL;
 const MAX_BYTES = 1_000_000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 12;
@@ -194,7 +195,7 @@ async function readPublicPage(rawUrl) {
       ok: true,
       title: page.title,
       url: target.href,
-      region: "Frankfurt, Alemanha",
+      region: REGION_LABEL,
       mode: "reader-relay",
       text: page.text,
       links: page.links,
@@ -224,7 +225,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === "/api/status") {
     return send(res, 200, {
-      ok: true, service: "BR Tunnel Gateway", region: "Frankfurt, Germany",
+      ok: true, service: "BR Tunnel Gateway", region: REGION_LABEL,
       capability: "public_https_reader_relay", vpn: false, fullBrowserProxy: false
     }, origin);
   }
@@ -235,7 +236,7 @@ const server = http.createServer(async (req, res) => {
       const data = JSON.parse(response.body);
       if (response.status !== 200 || typeof data.ip !== "string" || net.isIP(data.ip) !== 4) throw new Error();
       return send(res, 200, {
-        ok: true, serverEgressIp: data.ip, region: "Frankfurt, Germany",
+        ok: true, serverEgressIp: data.ip, region: REGION_LABEL,
         explanation: "IP público usado pelo servidor para o pedido. Não é o IP do dispositivo."
       }, origin);
     } catch {
