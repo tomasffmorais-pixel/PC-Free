@@ -44,8 +44,15 @@ function createRemoteBrowserManager({ validateTarget, send, region }) {
   let browser = null;
   let browserStarting = null;
 
+  function browserIsConnected(instance) {
+    if (!instance) return false;
+    // Puppeteer 26 exposes `connected` as a property; older versions used isConnected().
+    if (typeof instance.isConnected === "function") return instance.isConnected();
+    return instance.connected === true;
+  }
+
   async function getBrowser() {
-    if (browser && browser.isConnected()) return browser;
+    if (browserIsConnected(browser)) return browser;
     if (browserStarting) return browserStarting;
 
     browserStarting = (async () => {
