@@ -56,12 +56,15 @@ function takeRateLimit(ip) {
 async function validateTarget(raw) {
   if (typeof raw !== "string" || raw.length > 2048) throw new Error("URL inválido ou demasiado comprido.");
   let target;
-  try { target = new URL(raw); } catch { throw new Error("Introduz um endereço HTTPS válido."); }
+  try { target = new URL(raw); } catch { throw new Error("Introduz um endereço HTTP ou HTTPS válido."); }
 
-  if (target.protocol !== "https:" || target.username || target.password) {
-    throw new Error("Por segurança, só são aceites páginas HTTPS públicas.");
+  if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) {
+    throw new Error("Só são aceites páginas web públicas HTTP ou HTTPS.");
   }
-  if (target.port && target.port !== "443") throw new Error("Só é permitido HTTPS na porta normal.");
+  const standardPort = target.protocol === "https:" ? "443" : "80";
+  if (target.port && target.port !== standardPort) {
+    throw new Error("Por segurança, só são permitidas as portas web normais (80 para HTTP e 443 para HTTPS).");
+  }
   const hostname = target.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (!hostname || net.isIP(hostname) || hostname === "localhost" ||
       hostname.endsWith(".localhost") || hostname.endsWith(".local") ||
@@ -83,11 +86,14 @@ async function validateTarget(raw) {
 
 function requestPinned(target, address) {
   return new Promise((resolve, reject) => {
-    const req = https.request({
-      protocol: "https:",
+    const secure = target.protocol === "https:";
+    const transport = secure ? https : http;
+    const port = target.port ? Number(target.port) : (secure ? 443 : 80);
+    const options = {
+      protocol: target.protocol,
       hostname: target.hostname,
-      servername: target.hostname,
-      port: 443,
+      ...(secure ? { servername: target.hostname } : {}),
+      port,
       path: target.pathname + target.search,
       method: "GET",
       headers: {
@@ -96,7 +102,8 @@ function requestPinned(target, address) {
         "accept-encoding": "identity"
       },
       lookup: (_hostname, _options, callback) => callback(null, address, 4)
-    }, response => {
+    };
+    const req = transport.request(options, response => {
       const status = response.statusCode || 0;
       const location = response.headers.location || null;
       const contentType = String(response.headers["content-type"] || "").toLowerCase();
@@ -161,7 +168,7 @@ function extractPage(html, baseUrl) {
     if (!href || !label) continue;
     try {
       const u = new URL(href, baseUrl);
-      if (u.protocol === "https:" && !links.some(item => item.url === u.href)) {
+      if (["http:", "https:"].includes(u.protocol) && !links.some(item => item.url === u.href)) {
         links.push({ title: label, url: u.href });
       }
     } catch {}
@@ -226,7 +233,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === "/api/status") {
     return send(res, 200, {
       ok: true, service: "BR Tunnel Gateway", region: REGION_LABEL,
-      capability: "public_https_reader_relay", vpn: false, fullBrowserProxy: false
+      capability: "public_http_https_reader_relay", vpn: false, fullBrowserProxy: false
     }, origin);
   }
   if (url.pathname === "/api/egress-ip") {
