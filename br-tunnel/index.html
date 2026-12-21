@@ -1,42 +1,94 @@
 <!doctype html>
-<html lang="pt-PT"><head>
+<html lang="pt-PT">
+<head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07101d"><title>BR Tunnel — Browser Lab</title>
-<meta name="description" content="BR Tunnel Browser Lab — painel de navegação experimental ativado por favorito.">
+<meta name="theme-color" content="#07101d"><title>BR Tunnel — Reader Relay</title>
+<meta name="description" content="Abre páginas HTTPS públicas através do servidor BR Tunnel em Frankfurt.">
 <style>
-:root{color-scheme:dark;--bg:#07101d;--panel:#101d30;--line:#243a56;--muted:#9aadc6;--blue:#5ca4ff;--green:#4bd39a}
+:root{color-scheme:dark;--bg:#07101d;--line:#243a56;--muted:#9aadc6;--blue:#5ca4ff;--green:#4bd39a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -18%,#21476f 0,transparent 58%),var(--bg);color:#edf4ff;font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
-.wrap{width:min(1080px,calc(100% - 34px));margin:auto}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}.logo{font-size:19px;font-weight:900;letter-spacing:.13em}.logo span{color:#7abaff}.nav small{color:#8fa4bf;letter-spacing:.1em;font-size:10px}
-.hero{padding:76px 0 42px;display:grid;grid-template-columns:1.04fr .96fr;gap:46px;align-items:center}.eyebrow{color:#8fc4ff;font-size:11px;letter-spacing:.18em;font-weight:800}.hero h1{font-size:clamp(39px,6vw,65px);line-height:1.03;letter-spacing:-.045em;margin:15px 0}.hero p{color:var(--muted);max-width:560px;font-size:16px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
-button{border:0;border-radius:11px;padding:13px 17px;font:800 12px system-ui;cursor:pointer}.primary{background:linear-gradient(110deg,#428ce9,#64b6ff);color:#061427}.secondary{background:#172942;border:1px solid #365272;color:#e4f0ff}.pill{display:inline-flex;gap:8px;align-items:center;border:1px solid #6d552c;background:#32281966;color:#f5d69f;border-radius:99px;padding:7px 11px;font-size:10px;font-weight:800;letter-spacing:.1em}.light{width:7px;height:7px;border-radius:50%;background:#e5ad54}
-.preview{border:1px solid #304968;border-radius:24px;padding:12px;background:#0b1728;box-shadow:0 28px 90px #0007}.preview iframe{display:block;width:100%;height:500px;border:0;border-radius:16px;background:transparent}
-.section{padding:28px 0 54px}.section h2{font-size:24px;letter-spacing:-.02em;margin:0 0 8px}.section>p{color:var(--muted);margin:0 0 20px;max-width:720px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tile{background:linear-gradient(145deg,#13243a,#0d192a);border:1px solid var(--line);border-radius:16px;padding:19px}.tile b{display:block;margin:7px 0}.tile p{color:var(--muted);font-size:13px;margin:0}.ico{font-size:21px}
-.bookmark{background:#0d192a;border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:18px}.steps{padding-left:20px;color:var(--muted)}.steps li{padding:5px 0}.code{width:100%;height:112px;background:#07101d;color:#c7dcf6;border:1px solid #324a68;border-radius:10px;padding:11px;font:11px/1.4 ui-monospace,monospace;resize:vertical;overflow-wrap:anywhere}.warning{border-left:3px solid #d6a64d;padding:10px 13px;background:#30271866;color:#f2d69f;font-size:12px;margin-top:20px;border-radius:0 9px 9px 0}
+.wrap{width:min(980px,calc(100% - 34px));margin:auto}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}.logo{font-size:19px;font-weight:900;letter-spacing:.13em}.logo span{color:#7abaff}.nav small{color:#8fa4bf;letter-spacing:.1em;font-size:10px}
+.hero{padding:62px 0 34px}.eyebrow{color:#8fc4ff;font-size:11px;letter-spacing:.18em;font-weight:800}.hero h1{font-size:clamp(39px,6vw,62px);line-height:1.04;letter-spacing:-.045em;margin:15px 0}.hero p{color:var(--muted);max-width:760px;font-size:15px}
+.card{background:linear-gradient(145deg,#13243a,#0d192a);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 70px #0005}.formrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}input{flex:1;min-width:190px;background:#081525;border:1px solid #36506f;border-radius:11px;color:#fff;padding:13px;font:inherit;outline:none}
+button{border:0;border-radius:11px;padding:13px 17px;font:800 12px system-ui;cursor:pointer}.primary{background:linear-gradient(110deg,#428ce9,#64b6ff);color:#061427}.secondary{background:#172942;border:1px solid #365272;color:#e4f0ff}button:disabled{opacity:.55;cursor:wait}
+.status{display:inline-flex;gap:8px;align-items:center;border:1px solid #2d654f;background:#15352666;color:#a8f3d0;border-radius:99px;padding:7px 11px;font-size:10px;font-weight:800;letter-spacing:.1em}.light{width:7px;height:7px;border-radius:50%;background:#4bd39a}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:17px 0 42px}.tile{background:#101d30;border:1px solid var(--line);border-radius:15px;padding:17px}.tile b{display:block;margin:7px 0}.tile p{color:var(--muted);font-size:12px;margin:0}.ico{font-size:21px}
+.reader{margin:0 0 42px}.reader h2,.install h2{font-size:23px;margin:0 0 7px}.muted{color:var(--muted);font-size:13px}.result{margin-top:16px}.resultbox{border:1px solid #29415f;background:#091626;border-radius:14px;padding:17px}.resultbox h3{margin:0 0 4px;font-size:19px}.source{font-size:11px;color:#82a8d1;overflow-wrap:anywhere}.pageText{white-space:pre-wrap;overflow-wrap:anywhere;max-height:520px;overflow:auto;background:#06101c;border:1px solid #213854;padding:14px;border-radius:10px;margin-top:13px;font-size:13px;line-height:1.65;color:#d4e4f8}.linklist{display:flex;flex-direction:column;gap:6px;margin-top:12px}.linkbtn{text-align:left;background:#142941;border:1px solid #294563;color:#dcecff;font-weight:600;padding:9px 11px}.notice{border-left:3px solid #d6a64d;padding:10px 13px;background:#30271866;color:#f2d69f;font-size:12px;margin-top:18px;border-radius:0 9px 9px 0}
+.install{padding:22px;border:1px solid var(--line);background:#0d192a;border-radius:17px;margin-bottom:42px}.steps{padding-left:20px;color:var(--muted);font-size:13px}.steps li{padding:4px 0}.code{width:100%;height:92px;background:#07101d;color:#c7dcf6;border:1px solid #324a68;border-radius:10px;padding:11px;font:10px/1.4 ui-monospace,monospace;resize:vertical;overflow-wrap:anywhere}
 footer{padding:22px 0 35px;color:#7187a4;font-size:11px;border-top:1px solid #ffffff12}
-@media(max-width:820px){.hero{grid-template-columns:1fr;padding-top:48px;gap:26px}.grid{grid-template-columns:1fr}.preview iframe{height:475px}.nav small{display:none}}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.formrow button{width:100%}.hero{padding-top:42px}.nav small{display:none}}
 </style></head>
-<body><header class="nav wrap"><div class="logo">BR <span>TUNNEL</span></div><small>BROWSER LAB · EXPERIMENTAL</small></header>
-<main class="wrap"><section class="hero"><div><div class="eyebrow">BROWSER CONTROL PANEL</div><h1>A tua navegação.<br><span style="color:#7abaff">Um painel.</span></h1><p>Um painel flutuante que podes abrir com um favorito do Chrome. Escolhe uma localização, minimiza a janela ou arrasta-a pelo ecrã.</p><div class="actions"><button class="primary" id="copyTop">COPIAR FAVORITO</button><button class="secondary" id="previewBtn">VER PAINEL</button></div><p style="font-size:11px;margin-top:15px"><span class="pill"><i class="light"></i> PAINEL WEB + TESTE REAL DO GATEWAY</span></p>
-<div class="gateway"><b>Gateway BR Tunnel · Frankfurt</b><p>Testa o IP de saída do pedido feito pelo nosso servidor. Este teste é real, mas não altera o IP do teu dispositivo.</p><div class="actions"><button class="secondary" id="testGateway">TESTAR IP DO SERVIDOR</button></div><div class="gatewayResult" id="gatewayResult" aria-live="polite"></div></div></div>
-<div class="preview" id="preview"><iframe src="widget.html" title="Pré-visualização do painel BR Tunnel"></iframe></div></section>
-<section class="section"><h2>O que inclui</h2><p>Um painel de navegador leve, sem extensão nem terminal, com um teste real ao gateway alojado em Frankfurt.</p><div class="grid">
-<article class="tile"><div class="ico">◈</div><b>Painel flutuante</b><p>Move o painel, minimiza para uma pequena bolha e volta a abri-lo.</p></article>
-<article class="tile"><div class="ico">◎</div><b>Localizações mundiais</b><p>Pesquisa e escolhe países por continente. A seleção é demonstrativa, não representa servidores disponíveis.</p></article>
-<article class="tile"><div class="ico">⌁</div><b>Ativação por favorito</b><p>Guarda o bookmarklet no Chrome e abre o painel em páginas web normais.</p></article>
-</div></section>
-<section class="section"><h2>Instalar no Chrome</h2><div class="bookmark"><ol class="steps"><li>Cria um favorito novo e chama-lhe <b>BR Tunnel</b>.</li><li>Edita o favorito e cola o código abaixo no campo <b>URL</b>.</li><li>Abre uma página normal com https:// e clica no favorito.</li></ol><textarea class="code" id="bookmarkCode" readonly></textarea><div class="actions"><button class="primary" id="copyCode">COPIAR CÓDIGO</button></div></div>
-<div class="warning"><b>Transparência:</b> esta versão é um painel de demonstração. O botão de ligação e os países não mudam o teu IP, não encaminham tráfego e não protegem outras aplicações. Uma VPN verdadeira exige servidores VPN e um cliente de sistema; um favorito do navegador não consegue substituir isso.</div>
-</section></main>
-<footer><div class="wrap">BR TUNNEL LAB · Interface experimental · Não é um serviço VPN</div></footer>
+<body>
+<header class="nav wrap"><div class="logo">BR <span>TUNNEL</span></div><small>READER RELAY · FRANKFURT</small></header>
+<main class="wrap">
+<section class="hero">
+<div class="eyebrow">NAVEGAÇÃO ATRAVÉS DE UM SERVIDOR</div>
+<h1>Abre páginas<br><span style="color:#7abaff">pelo BR Tunnel.</span></h1>
+<p>Este leitor obtém páginas HTTPS públicas no servidor BR Tunnel, em Frankfurt, e apresenta o texto aqui. O pedido ao site de destino sai do servidor, não da tua ligação local.</p>
+<div style="margin-top:15px"><span class="status"><i class="light"></i> RELAY DE LEITURA DISPONÍVEL</span></div>
+</section>
+<section class="card">
+<b>ABRIR UMA PÁGINA PELO RELAY</b>
+<form id="readerForm" class="formrow">
+<input id="targetUrl" type="url" autocomplete="url" placeholder="https://example.com" aria-label="Endereço HTTPS">
+<button class="primary" id="readButton" type="submit">ABRIR PELO BR TUNNEL</button>
+</form>
+<p class="muted" style="margin:9px 0 0">Apenas HTTPS público. O leitor apresenta texto e links; não executa scripts nem transporta sessões de login.</p>
+<div id="readerResult" class="result" aria-live="polite"></div>
+</section>
+<section class="grid">
+<article class="tile"><div class="ico">↗</div><b>Pedido remoto real</b><p>O servidor em Frankfurt faz o pedido HTTP ao site e devolve o conteúdo legível.</p></article>
+<article class="tile"><div class="ico">◉</div><b>Uma região ativa</b><p>A saída deste relay é Frankfurt, Alemanha. Não há seleção falsa de países sem servidores.</p></article>
+<article class="tile"><div class="ico">⌁</div><b>Favorito do Chrome</b><p>Ativa o painel flutuante em páginas web normais e envia o endereço atual para o leitor.</p></article>
+</section>
+<section class="install">
+<h2>Adicionar o favorito BR Tunnel</h2>
+<ol class="steps"><li>Cria um favorito no Chrome com o nome <b>BR Tunnel</b>.</li><li>Edita o favorito e cola o código abaixo no campo <b>URL</b>.</li><li>Abre uma página HTTPS normal e clica no favorito. O painel permite abrir a página pelo relay.</li></ol>
+<textarea class="code" id="bookmarkCode" readonly></textarea>
+<div class="formrow"><button class="primary" id="copyCode" type="button">COPIAR CÓDIGO DO FAVORITO</button></div>
+<div class="notice"><b>Limites claros:</b> isto é um proxy de leitura, não uma VPN do dispositivo nem um proxy de navegador completo. Não muda o IP das outras aplicações, não mantém cookies ou contas iniciadas e não executa JavaScript das páginas. Alguns sites podem bloquear pedidos automatizados ou não fornecer conteúdo legível. Não introduzas palavras-passe nem dados bancários neste leitor.</div>
+</section>
+</main>
+<footer><div class="wrap">BR TUNNEL · Reader Relay · Região de saída: Frankfurt, Alemanha</div></footer>
 <script>
 const API_URL="https://br-tunnel-gateway.onrender.com";
-document.getElementById("testGateway").addEventListener("click",async()=>{const btn=document.getElementById("testGateway");const out=document.getElementById("gatewayResult");btn.disabled=true;btn.textContent="A TESTAR...";out.textContent="A contactar o gateway...";try{const r=await fetch(API_URL+"/api/egress-ip",{cache:"no-store"});const data=await r.json();if(!r.ok||!data.ok)throw new Error("Gateway indisponível");out.textContent="IP de saída do servidor: "+data.serverEgressIp+" · Região configurada: "+data.configuredRegion+". Não é o IP do teu dispositivo."; }catch(e){out.textContent="Não foi possível contactar o gateway. O serviço pode ainda estar a iniciar; tenta novamente."; }finally{btn.disabled=false;btn.textContent="TESTAR IP DO SERVIDOR";}});
-const widgetUrl=new URL("widget.html",location.href).href;
-const bookmarklet="javascript:(()=>{const id='brt-tunnel-frame';const old=document.getElementById(id);if(old){old.remove();return;}const f=document.createElement('iframe');f.id=id;f.src="+JSON.stringify(widgetUrl)+";f.title='BR Tunnel';f.style.cssText='position:fixed;right:18px;bottom:18px;width:360px;height:500px;max-width:calc(100vw - 24px);border:0;background:transparent;z-index:2147483647;';document.documentElement.appendChild(f);window.addEventListener('message',function(e){if(e.source!==f.contentWindow||e.origin!==new URL(f.src).origin)return;const d=e.data||{};if(d.type==='brt-close'){f.remove();return;}if(d.type==='brt-size'){f.style.width=d.width+'px';f.style.height=d.height+'px';}if(d.type==='brt-move'){const r=f.getBoundingClientRect();f.style.right='auto';f.style.bottom='auto';f.style.left=Math.max(0,Math.min(innerWidth-r.width,r.left+d.dx))+'px';f.style.top=Math.max(0,Math.min(innerHeight-48,r.top+d.dy))+'px';}});})()";
+const form=document.getElementById("readerForm");
+const input=document.getElementById("targetUrl");
+const button=document.getElementById("readButton");
+const result=document.getElementById("readerResult");
+
+function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
+async function loadPage(raw){
+  let target;
+  try{target=new URL(raw);if(target.protocol!=="https:")throw new Error("Usa um endereço HTTPS.");}
+  catch(e){result.replaceChildren(make("div","notice",e.message||"Endereço inválido."));return;}
+  input.value=target.href;
+  button.disabled=true;button.textContent="A CARREGAR...";result.replaceChildren(make("p","muted","A obter a página através do servidor em Frankfurt..."));
+  try{
+    const response=await fetch(API_URL+"/api/read?url="+encodeURIComponent(target.href),{cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok||!data.ok)throw new Error(data.error||"Não foi possível ler esta página.");
+    const box=make("article","resultbox");
+    box.appendChild(make("h3","",data.title||target.hostname));
+    box.appendChild(make("div","source","Obtida através de "+data.region+" · "+data.url));
+    box.appendChild(make("div","pageText",data.text));
+    if(Array.isArray(data.links)&&data.links.length){
+      box.appendChild(make("b","","Ligações encontradas"));
+      const links=make("div","linklist");
+      for(const item of data.links){
+        const b=make("button","linkbtn",item.title+" ↗");b.type="button";
+        b.addEventListener("click",()=>loadPage(item.url));links.appendChild(b);
+      }
+      box.appendChild(links);
+    }
+    box.appendChild(make("p","muted",data.note));
+    result.replaceChildren(box);
+  }catch(e){result.replaceChildren(make("div","notice",e.message||"Erro ao contactar o relay."));}
+  finally{button.disabled=false;button.textContent="ABRIR PELO BR TUNNEL";}
+}
+form.addEventListener("submit",e=>{e.preventDefault();loadPage(input.value.trim());});
+const bookmarklet="javascript:(()=>{const target=location.href;if(location.protocol!=='https:'){alert('O BR Tunnel Reader aceita apenas páginas HTTPS.');return;}const url='https://br-tunnel-lab.onrender.com/?url='+encodeURIComponent(target);const tab=window.open(url,'_blank');if(!tab)location.href=url;})()";
 document.getElementById("bookmarkCode").value=bookmarklet;
-async function copyCode(){try{await navigator.clipboard.writeText(bookmarklet);alert("Código copiado. Cola-o no campo URL do favorito BR Tunnel.");}catch(e){const t=document.getElementById("bookmarkCode");t.focus();t.select();alert("O código ficou selecionado. Copia-o manualmente.");}}
-document.getElementById("copyCode").addEventListener("click",copyCode);
-document.getElementById("copyTop").addEventListener("click",copyCode);
-document.getElementById("previewBtn").addEventListener("click",()=>document.getElementById("preview").scrollIntoView({behavior:"smooth",block:"center"}));
+document.getElementById("copyCode").addEventListener("click",async()=>{const t=document.getElementById("bookmarkCode");try{await navigator.clipboard.writeText(bookmarklet);alert("Código copiado. Cola-o no campo URL do favorito.");}catch{t.focus();t.select();alert("O código ficou selecionado para copiares manualmente.");}});
+const initial=new URLSearchParams(location.search).get("url");if(initial){input.value=initial;loadPage(initial);}
 </script></body></html>
