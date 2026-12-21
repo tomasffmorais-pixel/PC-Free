@@ -94,7 +94,20 @@ let sessionId=null, currentRegion=null, busy=false;
 function status(message,good=false){$("statusText").textContent=message;$("dot").style.background=good?"#4bd39a":"#e5ad54";}
 function gateway(){return GATEWAYS[$("region").value];}
 function normalizeUrl(raw){let value=String(raw||"").trim();if(value&&!/^https?:\/\//i.test(value))value="https://"+value;const u=new URL(value);if(!["http:","https:"].includes(u.protocol))throw new Error("Usa um endereço HTTP ou HTTPS.");return u.href;}
-function render(data){if(!data||!data.ok)throw new Error(data?.detail||data?.error||"Resposta inválida do navegador.");sessionId=data.sessionId||sessionId;currentRegion=$("region").value;if(sessionId)sessionStorage.setItem("brt-session-"+currentRegion,sessionId);$("screen").src="data:image/jpeg;base64,"+data.screenshot;$("pageTitle").textContent=data.title||"Página remota";$("pageRegion").textContent=data.region||gateway().name;$("address").value=data.url||$("address").value;status("Navegador ativo — "+gateway().name,true);}
+function render(data){
+ if(!data||!data.ok)throw new Error(data?.detail||data?.error||"Resposta inválida do navegador.");
+ if(typeof data.screenshot!=="string"||data.screenshot.length<500)throw new Error("O servidor não enviou uma captura de ecrã válida.");
+ sessionId=data.sessionId||sessionId;currentRegion=$("region").value;
+ if(sessionId)sessionStorage.setItem("brt-session-"+currentRegion,sessionId);
+ const screen=$("screen");
+ screen.onload=()=>status("Imagem recebida — navegador ativo em "+gateway().name,true);
+ screen.onerror=()=>status("A captura chegou, mas o Chrome não conseguiu descodificar a imagem.");
+ $("pageTitle").textContent=data.title||"Página remota";
+ $("pageRegion").textContent=data.region||gateway().name;
+ $("address").value=data.url||$("address").value;
+ status("A apresentar a captura de "+gateway().name+"…");
+ screen.src="data:image/jpeg;base64,"+data.screenshot;
+}
 async function api(path,body){const gw=gateway();const response=await fetch(gw.url+path,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined,cache:"no-store"});let data;try{data=await response.json();}catch{throw new Error("O gateway não devolveu uma resposta válida.");}if(!response.ok||!data.ok)throw new Error(data.detail||data.error||("HTTP "+response.status));return data;}
 async function start(){if(busy)return;busy=true;$("go").disabled=true;status("A iniciar Chromium em "+gateway().name+"…");try{const url=normalizeUrl($("address").value);$("address").value=url;sessionId=null;const data=await api("/api/browser/create",{url});render(data);}catch(e){status(e.message);$("screen").removeAttribute("src");}finally{busy=false;$("go").disabled=false;}}
 async function act(action){if(!sessionId){status("Abre primeiro uma página.");return;}if(busy)return;busy=true;try{const data=await api("/api/browser/action",{sessionId,...action});render(data);}catch(e){status(e.message);if(/expirou|sessão/i.test(e.message)){sessionId=null;}}finally{busy=false;}}
