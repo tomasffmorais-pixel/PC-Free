@@ -43,7 +43,7 @@ button:disabled{opacity:.55;cursor:wait}
 <main class="wrap">
   <div class="topline">NAVEGAÇÃO COM EXECUÇÃO REAL DE PÁGINAS</div>
   <h1>Abre sites no navegador da região</h1>
-  <p class="intro">A página é executada num Chromium no servidor escolhido. O painel recebe imagens e envia cliques, texto e deslocamento; JavaScript e cookies ficam na sessão remota.</p>
+  <p class="intro">A página é executada num Chromium no servidor escolhido. O IP mostrado dentro desta janela é o do gateway; os separadores normais do teu Chrome continuam com o IP habitual.</p>
   <div class="toolbar">
     <select id="region" aria-label="Região do navegador">
       <option value="de">🇩🇪 Alemanha — Frankfurt</option>
@@ -57,6 +57,7 @@ button:disabled{opacity:.55;cursor:wait}
     <button id="back" class="secondary" title="Voltar">←</button>
     <button id="forward" class="secondary" title="Avançar">→</button>
     <button id="reload" class="secondary" title="Atualizar">↻</button>
+    <button id="testIp" class="secondary">TESTAR IP REMOTO</button>
     <button id="close" class="secondary">FECHAR SESSÃO</button>
   </div>
   <div id="status"><i class="dot" id="dot"></i><span id="statusText">Escolhe uma região e introduz um endereço web.</span></div>
@@ -98,6 +99,16 @@ async function api(path,body){const gw=gateway();const response=await fetch(gw.u
 async function start(){if(busy)return;busy=true;$("go").disabled=true;status("A iniciar Chromium em "+gateway().name+"…");try{const url=normalizeUrl($("address").value);$("address").value=url;sessionId=null;const data=await api("/api/browser/create",{url});render(data);}catch(e){status(e.message);$("screen").removeAttribute("src");}finally{busy=false;$("go").disabled=false;}}
 async function act(action){if(!sessionId){status("Abre primeiro uma página.");return;}if(busy)return;busy=true;try{const data=await api("/api/browser/action",{sessionId,...action});render(data);}catch(e){status(e.message);if(/expirou|sessão/i.test(e.message)){sessionId=null;}}finally{busy=false;}}
 $("go").addEventListener("click",start);
+$("testIp").addEventListener("click",async()=>{
+  $("address").value="https://api.ipify.org/";
+  if(sessionId && currentRegion===$("region").value){
+    await act({action:"navigate",url:"https://api.ipify.org/"});
+  } else {
+    sessionId=null;
+    currentRegion=null;
+    await start();
+  }
+});
 $("address").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();start();}});
 $("back").addEventListener("click",()=>act({action:"back"}));
 $("forward").addEventListener("click",()=>act({action:"forward"}));
