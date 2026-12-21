@@ -12,7 +12,7 @@
 <button class="go" id="connect">LIGAR À LOCALIZAÇÃO</button>
 <label class="label" for="target">PÁGINA PARA ABRIR PELO GATEWAY</label>
 <input class="input" id="target" type="url" placeholder="https://example.com ou http://example.com">
-<button class="secondary" id="open">ABRIR PÁGINA</button>
+<button class="secondary" id="open">ABRIR NO NAVEGADOR REMOTO</button>
 <p class="note">O IP muda para os pedidos feitos pelo servidor escolhido no leitor. O IP do dispositivo não muda.</p>
 </main><footer class="foot">Arrasta pela barra · Minimiza para a bolha</footer></section><button class="mini" id="restore">⌁</button></div>
 <script>
@@ -20,7 +20,7 @@ const GATEWAYS={"de":{name:"Alemanha — Frankfurt",url:"https://br-tunnel-gatew
 const params=new URLSearchParams(location.search);const target=document.getElementById("target");target.value=params.get("target")||"";
 let connected=false;function current(){return GATEWAYS[document.getElementById("region").value];}
 document.getElementById("connect").addEventListener("click",async()=>{const gw=current(),btn=document.getElementById("connect");btn.disabled=true;btn.textContent="A LIGAR...";document.getElementById("state").textContent="A verificar "+gw.name;document.getElementById("detail").textContent="A obter IP real do gateway...";document.getElementById("ip").textContent="";try{const r=await fetch(gw.url+"/api/egress-ip",{cache:"no-store"});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.detail||d.error||("HTTP "+r.status));connected=true;document.getElementById("state").textContent="Ligado — "+gw.name;document.getElementById("detail").textContent="Saída real para os pedidos do leitor";document.getElementById("ip").textContent="IP: "+d.serverEgressIp;document.getElementById("dot").style.background="#4bd39a";}catch(error){connected=false;document.getElementById("state").textContent="Falha ao ligar";document.getElementById("detail").textContent=(error&&error.message)||"Erro de rede ou gateway a iniciar. Atualiza e tenta novamente.";document.getElementById("dot").style.background="#e5ad54";}finally{btn.disabled=false;btn.textContent="LIGAR À LOCALIZAÇÃO";}});
-document.getElementById("open").addEventListener("click",()=>{const raw=target.value.trim();try{const u=new URL(raw);if(!["http:","https:"].includes(u.protocol)||!connected)throw new Error();window.open("https://br-tunnel-lab.onrender.com/?region="+encodeURIComponent(document.getElementById("region").value)+"&url="+encodeURIComponent(u.href),"_blank");}catch{document.getElementById("detail").textContent="Liga primeiro e introduz uma página HTTP ou HTTPS."; }});
+document.getElementById("open").addEventListener("click",()=>{const raw=target.value.trim();try{const u=new URL(raw);if(!["http:","https:"].includes(u.protocol)||!connected)throw new Error();window.open("https://br-tunnel-lab.onrender.com/browser.html?region="+encodeURIComponent(document.getElementById("region").value)+"&url="+encodeURIComponent(u.href),"_blank","noopener");}catch{document.getElementById("detail").textContent="Liga primeiro e introduz uma página HTTP ou HTTPS."; }});
 let mini=false;function size(w,h){parent.postMessage({type:"size",w,h},"*");}
 document.getElementById("min").addEventListener("click",()=>{document.getElementById("shell").classList.add("collapsed");mini=true;size(58,58);});
 document.getElementById("restore").addEventListener("click",()=>{document.getElementById("shell").classList.remove("collapsed");mini=false;size(340,410);});
