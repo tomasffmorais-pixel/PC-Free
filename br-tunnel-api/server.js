@@ -52,7 +52,8 @@ const server = http.createServer(async (req, res) => {
       });
       if (!response.ok) throw new Error("upstream_unavailable");
       const data = await response.json();
-      if (typeof data.ip !== "string" || !/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(data.ip)) {
+      const octets = typeof data.ip === "string" ? data.ip.split(".") : [];
+      if (octets.length !== 4 || octets.some(part => !/^[0-9]{1,3}$/.test(part) || Number(part) > 255)) {
         throw new Error("invalid_upstream_response");
       }
       return send(res, 200, {
