@@ -5,7 +5,7 @@ const net = require("node:net");
 
 const PORT = Number(process.env.PORT || 10000);
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://br-tunnel-lab.onrender.com";
-const REGION_LABEL = process.env.REGION_LABEL || REGION_LABEL;
+const REGION_LABEL = process.env.REGION_LABEL || "Frankfurt, Alemanha";
 const MAX_BYTES = 1_000_000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 12;
