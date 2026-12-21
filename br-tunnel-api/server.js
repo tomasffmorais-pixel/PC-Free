@@ -119,7 +119,21 @@ function requestPinned(target, address) {
         "accept": "text/html, text/plain;q=0.9",
         "accept-encoding": "identity"
       },
-      lookup: (_hostname, _options, callback) => callback(null, address, 4)
+      lookup: (_hostname, options, callback) => {
+        // Node.js may request all DNS records when autoSelectFamily is enabled.
+        // In that mode the lookup callback must receive an array of { address, family }.
+        if (typeof options === "function") {
+          callback = options;
+          options = {};
+        }
+        if (!address || net.isIP(address) !== 4) {
+          return callback(new Error("O gateway não tem um IPv4 de destino válido."));
+        }
+        if (options && options.all) {
+          return callback(null, [{ address, family: 4 }]);
+        }
+        return callback(null, address, 4);
+      }
     };
     const req = transport.request(options, response => {
       const status = response.statusCode || 0;
