@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07101d">
+<title>BR Tunnel — Navegador remoto</title>
+<style>
+:root{color-scheme:dark;--bg:#07101d;--line:#29415f;--muted:#9aadc6;--blue:#5ca4ff;--green:#4bd39a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -18%,#21476f 0,transparent 58%),var(--bg);color:#edf4ff;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{width:min(1160px,calc(100% - 28px));margin:auto}
+header{height:66px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}
+.logo{font-size:18px;font-weight:900;letter-spacing:.13em}.logo span{color:#7abaff}
+small,.muted{color:var(--muted)}
+main{padding:26px 0 42px}
+h1{font-size:clamp(26px,4vw,40px);margin:8px 0 4px;letter-spacing:-.04em}
+.topline{color:#8fc4ff;font-size:10px;font-weight:800;letter-spacing:.18em}
+.intro{color:var(--muted);max-width:780px;margin:0 0 18px;font-size:13px}
+.toolbar,.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input,button{font:inherit;border-radius:10px}
+select,input{background:#081525;border:1px solid #36506f;color:white;padding:11px 12px;min-width:0}
+#region{min-width:210px}
+#address{flex:1;min-width:220px}
+button{border:0;padding:11px 15px;font-size:11px;font-weight:850;cursor:pointer;background:linear-gradient(110deg,#428ce9,#64b6ff);color:#061427}
+button.secondary{background:#172942;border:1px solid #365272;color:#e4f0ff}
+button:disabled{opacity:.55;cursor:wait}
+#status{display:flex;align-items:center;gap:9px;padding:10px 12px;margin:12px 0;border:1px solid var(--line);border-radius:11px;background:#091626;color:var(--muted);font-size:12px;min-height:42px}
+.dot{width:8px;height:8px;border-radius:50%;background:#e5ad54;flex:none}
+.stage{background:#050b13;border:1px solid #29415f;border-radius:14px;overflow:hidden;box-shadow:0 18px 60px #0006}
+.stagehead{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-bottom:1px solid #223650;color:#9eb3ce;font-size:11px}
+#screen{display:block;width:100%;height:auto;min-height:220px;aspect-ratio:1100/720;object-fit:contain;background:#0b1524;cursor:crosshair;touch-action:pan-y}
+.stagefoot{padding:8px 12px;border-top:1px solid #223650;color:#8196b2;font-size:10px}
+.controls{margin-top:12px}
+#typedText{flex:1;min-width:180px}
+#key{min-width:100px}
+.warn{border-left:3px solid #d6a64d;padding:10px 13px;background:#30271866;color:#f2d69f;font-size:12px;margin-top:16px;border-radius:0 9px 9px 0}
+@media(max-width:620px){.toolbar>*{width:100%}#address{flex:auto} .controls>*{flex:1} #typedText{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header class="wrap"><div class="logo">BR <span>TUNNEL</span></div><small>NAVEGADOR REMOTO · CHROMIUM</small></header>
+<main class="wrap">
+  <div class="topline">NAVEGAÇÃO COM EXECUÇÃO REAL DE PÁGINAS</div>
+  <h1>Abre sites no navegador da região</h1>
+  <p class="intro">A página é executada num Chromium no servidor escolhido. O painel recebe imagens e envia cliques, texto e deslocamento; JavaScript e cookies ficam na sessão remota.</p>
+  <div class="toolbar">
+    <select id="region" aria-label="Região do navegador">
+      <option value="de">🇩🇪 Alemanha — Frankfurt</option>
+      <option value="sg">🇸🇬 Singapura</option>
+      <option value="us-or">🇺🇸 Estados Unidos — Oregon</option>
+      <option value="us-oh">🇺🇸 Estados Unidos — Ohio</option>
+      <option value="us-va">🇺🇸 Estados Unidos — Virgínia</option>
+    </select>
+    <input id="address" type="url" autocomplete="url" placeholder="https://example.com" aria-label="Endereço do site">
+    <button id="go">ABRIR</button>
+    <button id="back" class="secondary" title="Voltar">←</button>
+    <button id="forward" class="secondary" title="Avançar">→</button>
+    <button id="reload" class="secondary" title="Atualizar">↻</button>
+    <button id="close" class="secondary">FECHAR SESSÃO</button>
+  </div>
+  <div id="status"><i class="dot" id="dot"></i><span id="statusText">Escolhe uma região e introduz um endereço web.</span></div>
+  <section class="stage">
+    <div class="stagehead"><span id="pageTitle">Ecrã remoto</span><span id="pageRegion">Sem sessão</span></div>
+    <img id="screen" alt="Imagem do navegador remoto">
+    <div class="stagefoot">Clica na página para interagir. Usa a caixa de texto abaixo para escrever no campo que estiver selecionado.</div>
+  </section>
+  <div class="controls">
+    <input id="typedText" type="text" maxlength="2500" placeholder="Texto para escrever no site remoto">
+    <button id="sendText">ESCREVER</button>
+    <select id="key" aria-label="Tecla especial">
+      <option value="Enter">Enter</option><option value="Tab">Tab</option><option value="Escape">Esc</option>
+      <option value="Backspace">Apagar</option><option value="ArrowUp">↑</option><option value="ArrowDown">↓</option>
+      <option value="ArrowLeft">←</option><option value="ArrowRight">→</option>
+    </select>
+    <button id="sendKey" class="secondary">ENVIAR TECLA</button>
+  </div>
+  <div class="warn">Compatibilidade alargada, não universal: sites com DRM, verificações anti-robô, captchas, algumas ligações em tempo real ou requisitos especiais podem continuar a falhar. O navegador remoto usa o IP do gateway; não muda o IP do teu dispositivo nem o tráfego das outras aplicações. A sessão termina após 15 minutos sem atividade e só é permitida uma sessão por região.</div>
+</main>
+<script>
+const GATEWAYS={
+ "de":{name:"Alemanha — Frankfurt",url:"https://br-tunnel-gateway.onrender.com"},
+ "sg":{name:"Singapura — Singapura",url:"https://br-tunnel-singapore.onrender.com"},
+ "us-or":{name:"Estados Unidos — Oregon",url:"https://br-tunnel-us-oregon.onrender.com"},
+ "us-oh":{name:"Estados Unidos — Ohio",url:"https://br-tunnel-us-ohio.onrender.com"},
+ "us-va":{name:"Estados Unidos — Virgínia",url:"https://br-tunnel-us-virginia.onrender.com"}
+};
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+if(GATEWAYS[params.get("region")])$("region").value=params.get("region");
+if(params.get("url"))$("address").value=params.get("url");
+let sessionId=null, currentRegion=null, busy=false;
+function status(message,good=false){$("statusText").textContent=message;$("dot").style.background=good?"#4bd39a":"#e5ad54";}
+function gateway(){return GATEWAYS[$("region").value];}
+function normalizeUrl(raw){let value=String(raw||"").trim();if(value&&!/^https?:\/\//i.test(value))value="https://"+value;const u=new URL(value);if(!["http:","https:"].includes(u.protocol))throw new Error("Usa um endereço HTTP ou HTTPS.");return u.href;}
+function render(data){if(!data||!data.ok)throw new Error(data?.detail||data?.error||"Resposta inválida do navegador.");sessionId=data.sessionId||sessionId;currentRegion=$("region").value;if(sessionId)sessionStorage.setItem("brt-session-"+currentRegion,sessionId);$("screen").src="data:image/jpeg;base64,"+data.screenshot;$("pageTitle").textContent=data.title||"Página remota";$("pageRegion").textContent=data.region||gateway().name;$("address").value=data.url||$("address").value;status("Navegador ativo — "+gateway().name,true);}
+async function api(path,body){const gw=gateway();const response=await fetch(gw.url+path,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined,cache:"no-store"});let data;try{data=await response.json();}catch{throw new Error("O gateway não devolveu uma resposta válida.");}if(!response.ok||!data.ok)throw new Error(data.detail||data.error||("HTTP "+response.status));return data;}
+async function start(){if(busy)return;busy=true;$("go").disabled=true;status("A iniciar Chromium em "+gateway().name+"…");try{const url=normalizeUrl($("address").value);$("address").value=url;sessionId=null;const data=await api("/api/browser/create",{url});render(data);}catch(e){status(e.message);$("screen").removeAttribute("src");}finally{busy=false;$("go").disabled=false;}}
+async function act(action){if(!sessionId){status("Abre primeiro uma página.");return;}if(busy)return;busy=true;try{const data=await api("/api/browser/action",{sessionId,...action});render(data);}catch(e){status(e.message);if(/expirou|sessão/i.test(e.message)){sessionId=null;}}finally{busy=false;}}
+$("go").addEventListener("click",start);
+$("address").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();start();}});
+$("back").addEventListener("click",()=>act({action:"back"}));
+$("forward").addEventListener("click",()=>act({action:"forward"}));
+$("reload").addEventListener("click",()=>act({action:"reload"}));
+$("close").addEventListener("click",async()=>{if(sessionId){try{await api("/api/browser/close",{sessionId});}catch{}}sessionStorage.removeItem("brt-session-"+currentRegion);sessionId=null;currentRegion=null;$("screen").removeAttribute("src");$("pageTitle").textContent="Ecrã remoto";$("pageRegion").textContent="Sem sessão";status("Sessão fechada.");});
+$("screen").addEventListener("click",e=>{if(!sessionId)return;const r=e.currentTarget.getBoundingClientRect();act({action:"click",x:(e.clientX-r.left)/r.width*1100,y:(e.clientY-r.top)/r.height*720});});
+let wheelTimer=null,wheelX=0,wheelY=0;
+$("screen").addEventListener("wheel",e=>{if(!sessionId)return;e.preventDefault();wheelX+=e.deltaX;wheelY+=e.deltaY;if(wheelTimer)clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>{const x=wheelX,y=wheelY;wheelX=0;wheelY=0;act({action:"scroll",deltaX:x,deltaY:y});},140);},{passive:false});
+$("sendText").addEventListener("click",async()=>{const text=$("typedText").value;if(!text)return;await act({action:"type",text});$("typedText").value="";});
+$("typedText").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("sendText").click();}});
+$("sendKey").addEventListener("click",()=>act({action:"key",key:$("key").value}));
+(async()=>{
+ const savedRegion=$("region").value,saved=sessionStorage.getItem("brt-session-"+savedRegion);
+ if(saved){sessionId=saved;currentRegion=savedRegion;try{render(await api("/api/browser/view?id="+encodeURIComponent(saved)));}catch{sessionStorage.removeItem("brt-session-"+savedRegion);sessionId=null;status("A sessão anterior terminou. Abre uma nova página.");}}
+})();
+</script>
+</body></html>
