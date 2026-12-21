@@ -2,6 +2,7 @@ const http = require("node:http");
 const https = require("node:https");
 const dns = require("node:dns").promises;
 const net = require("node:net");
+const { createRemoteBrowserManager } = require("./remote-browser");
 
 const PORT = Number(process.env.PORT || 10000);
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://br-tunnel-lab.onrender.com";
@@ -16,7 +17,8 @@ function send(res, status, body, origin) {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
     "access-control-allow-origin": "*",
-    "access-control-allow-methods": "GET, OPTIONS",
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-headers": "Accept, Content-Type",
     "vary": "Origin",
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer"
@@ -40,6 +42,18 @@ function isPublicIpv4(ip) {
     ["203.0.113.0",24],["224.0.0.0",4],["240.0.0.0",4]
   ];
   return !blocked.some(([base,bits]) => inCidr(ip,base,bits));
+}
+
+
+function isPublicIpv6(ip) {
+  if (net.isIP(ip) !== 6) return false;
+  const value = ip.toLowerCase();
+  if (value === "::" || value === "::1" || value.startsWith("fc") ||
+      value.startsWith("fd") || /^fe[89ab]/.test(value) ||
+      value.startsWith("ff") || value.startsWith("::ffff:") ||
+      value.startsWith("2001:db8:")) return false;
+  const firstGroup = parseInt(value.split(":")[0] || "0", 16);
+  return firstGroup >= 0x2000 && firstGroup <= 0x3fff;
 }
 
 function takeRateLimit(ip) {
@@ -77,12 +91,16 @@ async function validateTarget(raw) {
   catch { throw new Error("Não foi possível encontrar esse domínio."); }
 
   const ipv4 = records.filter(record => record.family === 4);
-  if (ipv4.length === 0 || ipv4.some(record => !isPublicIpv4(record.address))) {
-    throw new Error("O domínio não tem um endereço IPv4 público permitido.");
+  const ipv6 = records.filter(record => record.family === 6);
+  if (ipv4.length === 0 || ipv4.some(record => !isPublicIpv4(record.address)) ||
+      ipv6.some(record => !isPublicIpv6(record.address))) {
+    throw new Error("O domínio não tem apenas endereços IP públicos permitidos.");
   }
 
   return { target, pinnedAddress: ipv4[0].address };
 }
+
+const remoteBrowser = createRemoteBrowserManager({ validateTarget, send, region: REGION_LABEL });
 
 function requestPinned(target, address) {
   return new Promise((resolve, reject) => {
@@ -217,23 +235,31 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       "access-control-allow-origin": "*",
-      "access-control-allow-methods": "GET, OPTIONS",
-      "access-control-allow-headers": "Accept",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "Accept, Content-Type",
       "access-control-max-age": "600",
       "vary": "Origin"
     });
     return res.end();
   }
-  if (req.method !== "GET") return send(res, 405, { ok: false, error: "method_not_allowed" }, origin);
-
   const url = new URL(req.url, "http://localhost");
+  if (url.pathname.startsWith("/api/browser/")) {
+    if (url.pathname === "/api/browser/create" && req.method === "POST") {
+      const clientIp = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+      if (!takeRateLimit("browser:" + clientIp)) {
+        return send(res, 429, { ok: false, error: "Limite temporário de criação de sessões atingido." }, origin);
+      }
+    }
+    return remoteBrowser.handle(req, res, url);
+  }
+  if (req.method !== "GET") return send(res, 405, { ok: false, error: "method_not_allowed" }, origin);
   if (url.pathname === "/healthz") {
-    return send(res, 200, { ok: true, service: "BR Tunnel Gateway", mode: "reader-relay" }, origin);
+    return send(res, 200, { ok: true, service: "BR Tunnel Gateway", mode: "remote-chromium-reader-relay" }, origin);
   }
   if (url.pathname === "/api/status") {
     return send(res, 200, {
       ok: true, service: "BR Tunnel Gateway", region: REGION_LABEL,
-      capability: "public_http_https_reader_relay", vpn: false, fullBrowserProxy: false
+      capability: "public_http_https_remote_browser_and_reader", vpn: false, remoteBrowser: true, deviceWideVpn: false
     }, origin);
   }
   if (url.pathname === "/api/egress-ip") {
