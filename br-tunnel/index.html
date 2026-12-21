@@ -39,7 +39,7 @@ footer{padding:22px 0 35px;color:#7187a4;font-size:11px;border-top:1px solid #ff
   <h2>Abrir uma página através da localização escolhida</h2>
   <p class="muted">O pedido à página de destino sai do gateway selecionado acima.</p>
   <form id="readerForm" class="row">
-    <input id="targetUrl" class="input" type="url" autocomplete="url" placeholder="https://example.com" aria-label="Endereço HTTPS">
+    <input id="targetUrl" class="input" type="url" autocomplete="url" placeholder="https://example.com ou http://example.com" aria-label="Endereço HTTP ou HTTPS">
     <button class="primary" id="readButton" type="submit">ABRIR PELO BR TUNNEL</button>
   </form>
   <div id="readerResult" class="result" aria-live="polite"></div>
@@ -49,7 +49,7 @@ footer{padding:22px 0 35px;color:#7187a4;font-size:11px;border-top:1px solid #ff
   <article class="tile"><b>🇸🇬 Singapura</b><p>Gateway na região de Singapura.</p></article>
   <article class="tile"><b>🇺🇸 Estados Unidos</b><p>Três saídas: Oregon, Ohio e Virgínia.</p></article>
 </section>
-<section class="install"><h2>Adicionar ao Chrome</h2><ol class="steps"><li>Cria um favorito chamado <b>BR Tunnel</b>.</li><li>Edita-o e cola o código abaixo no campo <b>URL</b>.</li><li>Abre uma página HTTPS e clica no favorito para abrir o painel flutuante.</li></ol><textarea class="code" id="bookmarkCode" readonly></textarea><div class="row" style="margin-top:10px"><button class="primary" id="copyCode">COPIAR CÓDIGO DO FAVORITO</button></div></section>
+<section class="install"><h2>Adicionar ao Chrome</h2><ol class="steps"><li>Cria um favorito chamado <b>BR Tunnel</b>.</li><li>Edita-o e cola o código abaixo no campo <b>URL</b>.</li><li>Abre uma página web e clica no favorito para abrir o painel flutuante.</li></ol><textarea class="code" id="bookmarkCode" readonly></textarea><div class="row" style="margin-top:10px"><button class="primary" id="copyCode">COPIAR CÓDIGO DO FAVORITO</button></div></section>
 </main>
 <footer><div class="wrap">BR TUNNEL · O gateway selecionado altera a saída dos pedidos do leitor; não é uma VPN de sistema.</div></footer>
 <script>
@@ -78,7 +78,7 @@ document.getElementById("connect").addEventListener("click",connect);
 const form=document.getElementById("readerForm"),input=document.getElementById("targetUrl"),readButton=document.getElementById("readButton"),result=document.getElementById("readerResult");
 function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 async function loadPage(raw){
-  let target;try{target=new URL(raw);if(target.protocol!=="https:")throw new Error("Usa um endereço HTTPS.");}catch(e){result.replaceChildren(make("div","notice",e.message||"Endereço inválido."));return;}
+  let target;try{target=new URL(raw);if(!["http:","https:"].includes(target.protocol))throw new Error("Usa um endereço HTTP ou HTTPS.");}catch(e){result.replaceChildren(make("div","notice",e.message||"Endereço inválido."));return;}
   if(!connectedRegion){result.replaceChildren(make("div","notice","Primeiro liga a uma localização para escolher o gateway de saída."));return;}
   const gw=GATEWAYS[connectedRegion];input.value=target.href;readButton.disabled=true;readButton.textContent="A CARREGAR...";result.replaceChildren(make("p","muted","A obter a página pelo gateway "+gw.name+"..."));
   try{
