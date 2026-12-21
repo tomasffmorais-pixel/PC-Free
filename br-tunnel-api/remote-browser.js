@@ -60,9 +60,10 @@ function createRemoteBrowserManager({ validateTarget, send, region }) {
         import("@sparticuz/chromium"),
         Promise.resolve(require("puppeteer-core"))
       ]);
-      chromium.setGraphicsMode = false;
+      // Keep Chromium's default graphics stack enabled. Disabling it can cause
+      // incomplete rendering or blank captures in headless environments.
       const launched = await puppeteer.launch({
-        args: chromium.args,
+        args: await puppeteer.defaultArgs({ args: chromium.args, headless: "shell" }),
         executablePath: await chromium.executablePath(),
         headless: "shell",
         defaultViewport: { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1 },
@@ -158,8 +159,33 @@ function createRemoteBrowserManager({ validateTarget, send, region }) {
     page.setDefaultTimeout(12_000);
   }
 
+  async function waitForVisualReady(page) {
+    await page.evaluate(async () => {
+      if (document.fonts && document.fonts.ready) {
+        await Promise.race([
+          document.fonts.ready,
+          new Promise(resolve => setTimeout(resolve, 1800))
+        ]);
+      }
+      const visibleImages = Array.from(document.images).filter(img => {
+        const rect = img.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 &&
+          rect.bottom > 0 && rect.right > 0 &&
+          rect.top < window.innerHeight && rect.left < window.innerWidth;
+      });
+      await Promise.race([
+        Promise.all(visibleImages.map(img => img.decode().catch(() => undefined))),
+        new Promise(resolve => setTimeout(resolve, 1800))
+      ]);
+      await new Promise(resolve => requestAnimationFrame(() =>
+        requestAnimationFrame(resolve)
+      ));
+    }).catch(() => {});
+  }
+
   async function snapshot(session) {
     if (session.page.isClosed()) throw new Error("A página remota foi fechada.");
+    await waitForVisualReady(session.page);
     const image = await session.page.screenshot({
       type: "jpeg",
       quality: 58,
